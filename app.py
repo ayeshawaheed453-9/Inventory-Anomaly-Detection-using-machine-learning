@@ -2,6 +2,7 @@ from pathlib import Path
 import json
 import io
 import os
+import base64
 import joblib
 import pandas as pd
 import numpy as np
@@ -126,9 +127,10 @@ def current_analysis_metadata():
 def save_current_analysis(df, metadata):
     if uses_blob_storage():
         if not blob_credentials_configured():
-            raise RuntimeError(
-                'Persistent upload storage is not connected. In Vercel, open this project Storage tab, create a private Blob store, and connect it to this project for Production and Preview.'
-            )
+            # Vercel functions are stateless. Do not block a first-time upload:
+            # the upload route will render this analysis immediately and offer
+            # a direct CSV download. Blob is needed only to retain it across requests.
+            return False
         blob = blob_client()
         blob.put_blob(
             BLOB_RESULTS_PATH,
@@ -144,10 +146,25 @@ def save_current_analysis(df, metadata):
             allow_overwrite=True,
             content_type='application/json',
         )
-        return
+        return True
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     df.to_csv(OUTPUT_DIR/'current_results.csv', index=False)
     ANALYSIS_META_PATH.write_text(json.dumps(metadata))
+    return True
+
+
+def render_analysis_dashboard(df, threshold, generic):
+    """Render the just-completed upload even when Vercel Blob is not connected."""
+    charts = chart_data(df)
+    charts['threshold'] = float(threshold)
+    csv_bytes = df.to_csv(index=False).encode('utf-8-sig')
+    download_data_uri = 'data:text/csv;base64,' + base64.b64encode(csv_bytes).decode('ascii')
+    return render_template(
+        'dashboard.html', summary=summary(df), charts=charts,
+        generic=generic, features=charts['features'],
+        download_data_uri=download_data_uri,
+        temporary_analysis=uses_blob_storage() and not blob_credentials_configured(),
+    )
 
 
 def summary(df):
@@ -391,6 +408,8 @@ def upload():
                     f'(threshold {threshold:.3f}).',
                     'success'
                 )
+            if uses_blob_storage() and not blob_credentials_configured():
+                return render_analysis_dashboard(df, threshold, generic=bool(missing_inventory_columns))
             return redirect(url_for('dashboard'))
         except Exception as exc:
             flash('The CSV could not be analyzed: ' + str(exc), 'danger')

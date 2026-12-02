@@ -12,11 +12,10 @@ from anomaly_detection import score_models, explain_record, recommend_action
 
 ROOT = Path(__file__).resolve().parent
 IS_VERCEL = os.environ.get('VERCEL') == '1'
-app = Flask(__name__, static_folder=ROOT/'public'/'static')
-secret_key = os.environ.get('FLASK_SECRET_KEY')
-if IS_VERCEL and not secret_key:
-    raise RuntimeError('Set FLASK_SECRET_KEY in the Vercel project environment.')
-app.secret_key = secret_key or 'inventory-anomaly-demo-key'
+app = Flask(__name__)
+# Set FLASK_SECRET_KEY in Vercel for a stable production session key.
+# The fallback keeps the demo bootable if the environment variable is not set.
+app.secret_key = os.environ.get('FLASK_SECRET_KEY') or 'inventory-anomaly-demo-key-change-this-in-production'
 app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024
 MODEL_DIR = ROOT / 'models'; OUTPUT_DIR = ROOT / 'outputs'; UPLOAD_DIR = ROOT / 'uploads'
 if not IS_VERCEL:
@@ -40,6 +39,8 @@ def blob_client():
 
 def read_blob(path):
     """Read an optional private Blob object; a missing object means no analysis yet."""
+    if not any(os.environ.get(name) for name in ('BLOB_READ_WRITE_TOKEN', 'VERCEL_BLOB_READ_WRITE_TOKEN', 'VERCEL_OIDC_TOKEN')):
+        return None
     blob = blob_client()
     try:
         result = blob.get_blob(path, access='private')
@@ -96,6 +97,8 @@ def current_analysis_metadata():
 
 def save_current_analysis(df, metadata):
     if uses_blob_storage():
+        if not any(os.environ.get(name) for name in ('BLOB_READ_WRITE_TOKEN', 'VERCEL_BLOB_READ_WRITE_TOKEN', 'VERCEL_OIDC_TOKEN')):
+            raise RuntimeError('Vercel Blob is not connected. In Vercel, open Storage, create a Blob store, and connect it to this project before uploading CSV files.')
         blob = blob_client()
         blob.put_blob(
             BLOB_RESULTS_PATH,

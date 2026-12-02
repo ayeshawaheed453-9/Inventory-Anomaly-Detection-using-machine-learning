@@ -8,7 +8,7 @@
       <h1>Upload your CSV</h1>
       <p>Upload a CSV to explore your data with charts tailored to its numeric, category, and date columns.</p>
     </div>
-    <span class="upload-format-badge"><i class="bi bi-filetype-csv"></i><span>CSV format</span><i class="bi bi-dot"></i><span>Up to 16 MB</span></span>
+    <span class="upload-format-badge"><i class="bi bi-filetype-csv"></i><span>CSV format</span><i class="bi bi-dot"></i><span>Up to 4 MB</span></span>
   </div>
 </section>
 
@@ -85,7 +85,7 @@
   const dropZone = document.getElementById('dropZone');
   const fileSelection = document.getElementById('fileSelection');
   const fileError = document.getElementById('fileError');
-  const maxFileSize = 16 * 1024 * 1024;
+  const maxFileSize = 4 * 1024 * 1024;
 
   function showFile(file) {
     fileError.classList.add('d-none');
@@ -97,7 +97,7 @@
       return;
     }
     if (file.size > maxFileSize) {
-      fileError.textContent = 'This file is larger than 16 MB. Please choose a smaller CSV.';
+      fileError.textContent = 'This file is larger than 4 MB. Vercel accepts CSV uploads smaller than 4 MB through this form.';
       fileError.classList.remove('d-none');
       fileInput.value = '';
       return;

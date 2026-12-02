@@ -16,7 +16,8 @@ app = Flask(__name__)
 # Set FLASK_SECRET_KEY in Vercel for a stable production session key.
 # The fallback keeps the demo bootable if the environment variable is not set.
 app.secret_key = os.environ.get('FLASK_SECRET_KEY') or 'inventory-anomaly-demo-key-change-this-in-production'
-app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024
+# Vercel Functions have a small request-body limit; keep uploads below 4.5 MB.
+app.config['MAX_CONTENT_LENGTH'] = 4 * 1024 * 1024
 MODEL_DIR = ROOT / 'models'; OUTPUT_DIR = ROOT / 'outputs'; UPLOAD_DIR = ROOT / 'uploads'
 if not IS_VERCEL:
     for p in [OUTPUT_DIR, UPLOAD_DIR]: p.mkdir(exist_ok=True)
@@ -32,14 +33,24 @@ def uses_blob_storage():
     ))
 
 
+def blob_credentials_configured():
+    """Check for a Blob read-write token or Vercel OIDC token plus store ID."""
+    has_token = any(os.environ.get(name) for name in (
+        'BLOB_READ_WRITE_TOKEN', 'VERCEL_BLOB_READ_WRITE_TOKEN'
+    ))
+    has_oidc = bool(os.environ.get('VERCEL_OIDC_TOKEN') and os.environ.get('BLOB_STORE_ID'))
+    return has_token or has_oidc
+
+
 def blob_client():
+    # Use the synchronous SDK because Flask routes are synchronous.
     from vercel.blob import sync as blob
     return blob
 
 
 def read_blob(path):
-    """Read an optional private Blob object; a missing object means no analysis yet."""
-    if not any(os.environ.get(name) for name in ('BLOB_READ_WRITE_TOKEN', 'VERCEL_BLOB_READ_WRITE_TOKEN', 'VERCEL_OIDC_TOKEN')):
+    """Read a private Blob object; a missing object means no analysis yet."""
+    if not blob_credentials_configured():
         return None
     blob = blob_client()
     try:
@@ -97,8 +108,10 @@ def current_analysis_metadata():
 
 def save_current_analysis(df, metadata):
     if uses_blob_storage():
-        if not any(os.environ.get(name) for name in ('BLOB_READ_WRITE_TOKEN', 'VERCEL_BLOB_READ_WRITE_TOKEN', 'VERCEL_OIDC_TOKEN')):
-            raise RuntimeError('Vercel Blob is not connected. In Vercel, open Storage, create a Blob store, and connect it to this project before uploading CSV files.')
+        if not blob_credentials_configured():
+            raise RuntimeError(
+                'Persistent upload storage is not connected. In Vercel, open this project Storage tab, create a private Blob store, and connect it to this project for Production and Preview.'
+            )
         blob = blob_client()
         blob.put_blob(
             BLOB_RESULTS_PATH,
@@ -329,15 +342,42 @@ def upload():
         file=request.files.get('file')
         if not file or not file.filename.lower().endswith('.csv'): flash('Please choose a valid CSV file.','danger'); return redirect(url_for('upload'))
         try:
-            raw=pd.read_csv(file.stream)
-            if validate_columns(raw):
-                df, threshold=run_generic_inference(raw)
-                flash(f'Analysis complete: {len(df):,} records scored using numeric columns. Scores at or above the 95th-percentile cutoff are flagged.','success')
+            # Support common spreadsheet exports and normalize headers before
+            # choosing the specialized inventory model or generic CSV analysis.
+            try:
+                raw = pd.read_csv(file.stream, encoding='utf-8-sig', low_memory=False)
+            except UnicodeDecodeError:
+                file.stream.seek(0)
+                raw = pd.read_csv(file.stream, encoding='cp1252', low_memory=False)
+
+            if raw.empty:
+                raise ValueError('The CSV has headers but no data rows.')
+            raw.columns = [str(column).strip() for column in raw.columns]
+            if any(not column for column in raw.columns):
+                raise ValueError('Every CSV column must have a name.')
+            if raw.columns.duplicated().any():
+                duplicates = raw.columns[raw.columns.duplicated()].tolist()
+                raise ValueError('Duplicate column names found: ' + ', '.join(duplicates[:5]))
+
+            missing_inventory_columns = validate_columns(raw)
+            if missing_inventory_columns:
+                df, threshold = run_generic_inference(raw)
+                flash(
+                    f'Analysis complete: {len(df):,} records analyzed with Isolation Forest using numeric columns. '
+                    'The 95th-percentile score cutoff flags records for review.',
+                    'success'
+                )
             else:
-                df, threshold=run_inference(raw)
-                flash(f'Analysis complete: {len(df):,} inventory records scored at the saved threshold ({threshold:.3f}).','success')
+                df, threshold = run_inference(raw)
+                flash(
+                    f'Inventory analysis complete: {len(df):,} records scored using the saved ML ensemble '
+                    f'(threshold {threshold:.3f}).',
+                    'success'
+                )
             return redirect(url_for('dashboard'))
-        except Exception as exc: flash('The CSV could not be analyzed safely: ' + str(exc),'danger'); return redirect(url_for('upload'))
+        except Exception as exc:
+            flash('The CSV could not be analyzed: ' + str(exc), 'danger')
+            return redirect(url_for('upload'))
     return render_template('upload.html')
 
 @app.route('/analyze')
@@ -363,9 +403,12 @@ def download():
         return send_file(io.BytesIO(content), as_attachment=True, download_name='inventory_anomaly_results.csv', mimetype='text/csv')
     path=OUTPUT_DIR/'current_results.csv'
     if not path.exists(): path=OUTPUT_DIR/'anomaly_results.csv'
+    if not path.exists(): abort(404)
     return send_file(path, as_attachment=True, download_name='inventory_anomaly_results.csv', mimetype='text/csv')
 
 @app.errorhandler(413)
-def too_large(_): flash('File is too large. Please upload a CSV under 16 MB.','danger'); return redirect(url_for('upload'))
+def too_large(_):
+    flash('This upload is too large for the Vercel request limit. Please upload a CSV smaller than 4 MB.', 'danger')
+    return redirect(url_for('upload'))
 
 if __name__ == '__main__': app.run(host='0.0.0.0', port=5000, debug=False)

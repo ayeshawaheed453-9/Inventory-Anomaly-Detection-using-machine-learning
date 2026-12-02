@@ -14,7 +14,7 @@ from anomaly_detection import score_models, explain_record, recommend_action
 
 ROOT = Path(__file__).resolve().parent
 IS_VERCEL = os.environ.get('VERCEL') == '1'
-app = Flask(__name__)
+app = Flask(__name__, static_folder='public/static', static_url_path='/static')
 # Set FLASK_SECRET_KEY in Vercel for a stable production session key.
 # The fallback keeps the demo bootable if the environment variable is not set.
 app.secret_key = os.environ.get('FLASK_SECRET_KEY') or 'inventory-anomaly-demo-key-change-this-in-production'

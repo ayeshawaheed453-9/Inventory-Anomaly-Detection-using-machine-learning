@@ -16,11 +16,14 @@
       </p>
     </div>
     <div class="dashboard-hero-actions">
+      {% if download_data_uri %}<a class="dashboard-action dashboard-action-primary" href="{{ download_data_uri }}" download="inventory_anomaly_results.csv"><i class="bi bi-download"></i><span>Download results</span></a>{% endif %}
       <a class="dashboard-action dashboard-action-secondary" href="{{ url_for('upload') }}"><i class="bi bi-upload"></i><span>Upload</span></a>
       {% if not generic %}<a class="dashboard-action dashboard-action-primary" href="{{ url_for('analyze') }}"><i class="bi bi-arrow-clockwise"></i><span>Refresh</span></a>{% endif %}
     </div>
   </div>
 </section>
+
+{% if temporary_analysis %}<div class="alert alert-warning mb-4" role="status"><strong>Analysis completed.</strong> Your charts and downloadable results are ready for this session. To keep results available after refreshing the page or opening Dashboard/Anomalies later, connect a private Vercel Blob store in the project Storage settings.</div>{% endif %}
 
 <div class="row g-3 mb-4 dashboard-metrics">
   {% for label,value,icon,tone in [

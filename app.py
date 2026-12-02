@@ -34,12 +34,21 @@ def uses_blob_storage():
 
 
 def blob_credentials_configured():
-    """Check for a Blob read-write token or Vercel OIDC token plus store ID."""
+    """Check whether Blob credentials can be resolved in this deployment.
+
+    Vercel can provide OIDC credentials through the request context/header,
+    so the token is not guaranteed to exist in os.environ. The Python Blob
+    SDK resolves that request-scoped token itself; BLOB_STORE_ID identifies
+    the connected store.
+    """
     has_token = any(os.environ.get(name) for name in (
         'BLOB_READ_WRITE_TOKEN', 'VERCEL_BLOB_READ_WRITE_TOKEN'
     ))
-    has_oidc = bool(os.environ.get('VERCEL_OIDC_TOKEN') and os.environ.get('BLOB_STORE_ID'))
-    return has_token or has_oidc
+    has_oidc_store = bool(
+        os.environ.get('BLOB_STORE_ID')
+        and (IS_VERCEL or os.environ.get('VERCEL_OIDC_TOKEN'))
+    )
+    return has_token or has_oidc_store
 
 
 def blob_client():

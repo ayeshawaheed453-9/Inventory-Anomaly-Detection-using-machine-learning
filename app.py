@@ -433,13 +433,19 @@ def blog(): return render_template('blog.html')
 
 @app.route('/download')
 def download():
+    # Give users a working page when no persistent analysis exists yet.
+    # On Vercel, uploaded results must be stored in Blob to survive a new request.
     if uses_blob_storage():
         content = read_blob(BLOB_RESULTS_PATH)
-        if content is None: abort(404)
+        if content is None:
+            flash('No saved analysis is available yet. Upload a CSV and connect Vercel Blob storage to keep results available across tabs.', 'info')
+            return redirect(url_for('upload'))
         return send_file(io.BytesIO(content), as_attachment=True, download_name='inventory_anomaly_results.csv', mimetype='text/csv')
     path=OUTPUT_DIR/'current_results.csv'
     if not path.exists(): path=OUTPUT_DIR/'anomaly_results.csv'
-    if not path.exists(): abort(404)
+    if not path.exists():
+        flash('No analysis results are available yet. Upload a CSV file first.', 'info')
+        return redirect(url_for('upload'))
     return send_file(path, as_attachment=True, download_name='inventory_anomaly_results.csv', mimetype='text/csv')
 
 @app.errorhandler(413)

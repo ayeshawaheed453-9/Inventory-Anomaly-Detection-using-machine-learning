@@ -1,1 +1,42 @@
-{% extends 'base.html' %}{% block title %}Inventory Intelligence · Home{% endblock %}{% block content %}<section class="hero p-4 p-lg-5 mb-4"><div class="row align-items-center"><div class="col-lg-8"><div class="eyebrow">UNSUPERVISED ML · SUPPLY CHAIN</div><h1>Find the inventory records that deserve a closer look.</h1><p class="lead">A practical anomaly-detection workspace for spotting unusual stock, sales, orders, and demand patterns before they become expensive surprises.</p><div class="d-flex flex-wrap gap-2"><a class="btn btn-teal" href="{{ url_for('dashboard') }}">Open dashboard <i class="bi bi-arrow-right"></i></a><a class="btn btn-outline-light" href="{{ url_for('upload') }}">Analyze a CSV</a></div></div><div class="col-lg-4 mt-4 mt-lg-0"><div class="hero-stat"><span>Default threshold</span><strong>{{ '%.3f'|format(meta.threshold) if meta.threshold else '95th pct.' }}</strong><small>Higher score = more unusual</small></div></div></div></section><div class="row g-3 mb-4">{% for label,value in [('Records',summary.total),('Normal',summary.normal),('Anomalies',summary.anomalies),('Anomaly rate',summary.pct ~ '%')] %}<div class="col-6 col-lg-3"><div class="metric"><span>{{ label }}</span><strong>{{ '{:,}'.format(value) if value is number else value }}</strong></div></div>{% endfor %}</div><div class="row g-4"><div class="col-lg-7"><div class="card p-4 h-100"><div class="eyebrow">PROJECT PROMISE</div><h2>Observe → Detect → Investigate → Act</h2><p>This is unsupervised learning: there is no fabricated Normal/Anomaly target. KDE, GMM, K-Means distance, and an IQR baseline contribute to a consistent 0–1 anomaly score.</p><div class="callout"><strong>Interpretation guardrail</strong><br>An anomaly means “unusual compared with the learned pattern.” It does not automatically mean fraud, theft, or an incorrect record.</div></div></div><div class="col-lg-5"><div class="card p-4 h-100"><div class="eyebrow">DATA SOURCE</div><h3>Original Kaggle dataset</h3><p>Retail Store Inventory Forecasting Dataset · 73,100 daily store/product observations · CC0 Public Domain.</p><a href="{{ source_url }}" target="_blank" rel="noopener">View source on Kaggle <i class="bi bi-box-arrow-up-right"></i></a><hr><small class="text-muted">The raw CSV is retained in <code>data/retail_store_inventory.csv</code>. Derived fields are documented in the README.</small></div></div></div>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}Inventory Intelligence · Overview{% endblock %}
+{% block content %}
+<section class="home-hero">
+  <div class="home-hero-grid"></div>
+  <div class="home-hero-copy">
+    <div class="home-kicker"><span class="status-pulse"></span> MACHINE LEARNING · INVENTORY ANALYTICS</div>
+    <h1>See the unusual.<br><span>Understand the risk.</span></h1>
+    <p>Turn inventory CSV data into clear anomaly signals, useful comparisons, and review-ready results—without needing a fixed dataset format.</p>
+    <div class="home-actions">
+      <a class="btn-home-primary" href="{{ url_for('upload') }}"><i class="bi bi-cloud-arrow-up"></i> Analyze a dataset <i class="bi bi-arrow-up-right"></i></a>
+      <a class="btn-home-secondary" href="{{ url_for('dashboard') }}">Open dashboard <i class="bi bi-arrow-right"></i></a>
+    </div>
+    <div class="home-trust"><span><i class="bi bi-filetype-csv"></i> CSV upload</span><span><i class="bi bi-graph-up"></i> Dynamic charts</span><span><i class="bi bi-shield-check"></i> Explainable review</span></div>
+  </div>
+  <div class="home-visual" aria-label="Inventory analytics illustration">
+    <div class="visual-window">
+      <div class="visual-window-top"><span></span><span></span><span></span><b>ANALYSIS SNAPSHOT</b></div>
+      <div class="visual-window-body">
+        <div class="visual-chart-heading"><span>Pattern overview</span><small><i class="bi bi-circle-fill"></i> Current dataset</small></div>
+        <div class="visual-bars"><i style="height:34%"></i><i style="height:52%"></i><i style="height:43%"></i><i style="height:72%"></i><i style="height:57%"></i><i class="visual-alert-bar" style="height:91%"></i><i style="height:62%"></i><i style="height:48%"></i><i style="height:76%"></i><i style="height:56%"></i></div>
+        <div class="visual-legend"><span><i></i> Expected pattern</span><span><i></i> Review signal</span></div>
+        <div class="visual-insight"><span class="visual-insight-icon"><i class="bi bi-exclamation-triangle"></i></span><span><small>UNUSUAL ACTIVITY</small><strong>Prioritize records for review</strong></span><i class="bi bi-arrow-up-right ms-auto"></i></div>
+      </div>
+    </div>
+    <div class="visual-float"><span><i class="bi bi-stars"></i></span><div><small>ANALYSIS MODE</small><strong>Unsupervised ML</strong></div></div>
+  </div>
+</section>
+<section class="home-stats" aria-label="Current inventory summary">
+  <div><span>Records analyzed</span><strong>{{ '{:,}'.format(summary.total) }}</strong><small>In the current results</small></div>
+  <div><span>Normal records</span><strong>{{ '{:,}'.format(summary.normal) }}</strong><small>Within the learned pattern</small></div>
+  <div><span>Flagged for review</span><strong>{{ '{:,}'.format(summary.anomalies) }}</strong><small>Unusual model signals</small></div>
+  <div><span>Anomaly rate</span><strong>{{ summary.pct }}<em>%</em></strong><small>Share of analyzed records</small></div>
+</section>
+<section class="home-section-head"><div><span class="section-eyebrow">YOUR WORKFLOW</span><h2>From raw data to clear decisions.</h2><p>One workspace for uploading, analyzing, and investigating your inventory records.</p></div><a href="{{ url_for('blog') }}">Understand the method <i class="bi bi-arrow-up-right"></i></a></section>
+<section class="home-feature-grid">
+  <article class="home-feature-card"><span class="feature-icon feature-blue"><i class="bi bi-file-earmark-arrow-up"></i></span><small>01 · IMPORT</small><h3>Bring your own data</h3><p>Upload a CSV file and let the app inspect its columns and numeric patterns.</p><a href="{{ url_for('upload') }}">Upload a dataset <i class="bi bi-arrow-right"></i></a></article>
+  <article class="home-feature-card"><span class="feature-icon feature-purple"><i class="bi bi-cpu"></i></span><small>02 · DETECT</small><h3>Find unusual records</h3><p>Use anomaly scoring to highlight observations that differ from the dataset’s overall behavior.</p><a href="{{ url_for('dashboard') }}">Explore dashboard <i class="bi bi-arrow-right"></i></a></article>
+  <article class="home-feature-card"><span class="feature-icon feature-amber"><i class="bi bi-clipboard2-data"></i></span><small>03 · INVESTIGATE</small><h3>Review and export</h3><p>Filter flagged records, inspect individual rows, and download analysis results.</p><a href="{{ url_for('anomalies') }}">Review records <i class="bi bi-arrow-right"></i></a></article>
+</section>
+<section class="home-method-note"><span class="method-note-icon"><i class="bi bi-lightbulb"></i></span><div><strong>Read anomaly scores responsibly</strong><p>An anomaly is a statistical signal that a record looks unusual compared with the data. It is not a probability of fraud, and it should always be checked against real business context.</p></div></section>
+{% endblock %}

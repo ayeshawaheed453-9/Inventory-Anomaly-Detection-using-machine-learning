@@ -39,11 +39,23 @@ def blob_client():
 
 
 def read_blob(path):
+    """Read an optional private Blob object; a missing object means no analysis yet."""
     blob = blob_client()
     try:
-        return blob.get_blob(path, access='private').body
+        result = blob.get_blob(path, access='private')
+        return result.body if result is not None else None
     except FileNotFoundError:
         return None
+    except Exception as exc:
+        # The Vercel Blob SDK raises BlobNotFoundError (not FileNotFoundError)
+        # when a pathname has not been created yet, which is normal on first use.
+        try:
+            from vercel.blob.errors import BlobNotFoundError
+        except ImportError:
+            raise
+        if isinstance(exc, BlobNotFoundError):
+            return None
+        raise
 
 
 def artifacts():

@@ -6,6 +6,7 @@ import joblib
 import pandas as pd
 import numpy as np
 from flask import Flask, abort, render_template, request, redirect, url_for, flash, send_file
+from vercel.headers import set_headers
 from sklearn.ensemble import IsolationForest
 from feature_engineering import engineer_features, validate_columns, FEATURE_COLUMNS
 from anomaly_detection import score_models, explain_record, recommend_action
@@ -16,6 +17,13 @@ app = Flask(__name__)
 # Set FLASK_SECRET_KEY in Vercel for a stable production session key.
 # The fallback keeps the demo bootable if the environment variable is not set.
 app.secret_key = os.environ.get('FLASK_SECRET_KEY') or 'inventory-anomaly-demo-key-change-this-in-production'
+
+@app.before_request
+def register_vercel_request_headers():
+    # The Vercel Python SDK reads OIDC credentials from this request context.
+    # Register headers on every Flask request before any Blob SDK operation.
+    if IS_VERCEL:
+        set_headers(request.headers)
 # Vercel Functions have a small request-body limit; keep uploads below 4.5 MB.
 app.config['MAX_CONTENT_LENGTH'] = 4 * 1024 * 1024
 MODEL_DIR = ROOT / 'models'; OUTPUT_DIR = ROOT / 'outputs'; UPLOAD_DIR = ROOT / 'uploads'

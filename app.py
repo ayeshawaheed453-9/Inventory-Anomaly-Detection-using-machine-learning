@@ -350,12 +350,17 @@ def render_anomalies_table(df, temporary_analysis=False):
         row['_row_number'] = int(row_id) + 1
     source_columns = [col for col in df.columns if col not in MODEL_OUTPUT_COLUMNS]
     columns = source_columns + [col for col in ['Anomaly Score', 'Status', 'Recommended Action'] if col in df.columns]
+    download_data_uri = None
+    if temporary_analysis:
+        csv_bytes = df.to_csv(index=False).encode('utf-8-sig')
+        download_data_uri = 'data:text/csv;base64,' + base64.b64encode(csv_bytes).decode('ascii')
     return render_template(
         'anomalies.html', rows=rows, total=total, page=page,
         total_pages=total_pages, start_row=start + 1 if total else 0,
         end_row=start + len(rows), columns=columns,
         anomaly_count=anomaly_count, normal_count=normal_count,
-        summary=summary(df), temporary_analysis=temporary_analysis
+        summary=summary(df), temporary_analysis=temporary_analysis,
+        download_data_uri=download_data_uri
     )
 
 

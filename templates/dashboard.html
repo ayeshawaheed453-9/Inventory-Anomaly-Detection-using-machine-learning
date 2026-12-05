@@ -178,9 +178,10 @@
   try {
     payload = JSON.parse(payloadNode ? payloadNode.textContent : 'null');
     if (payload && Array.isArray(payload.rows) && payload.rows.length) {
-      sessionStorage.setItem(storageKey, JSON.stringify(payload));
+      try { localStorage.setItem(storageKey, JSON.stringify(payload)); } catch (storageError) { /* Large uploads may exceed local storage quota. */ }
+      try { sessionStorage.setItem(storageKey, JSON.stringify(payload)); } catch (storageError) { /* Keep the live upload response usable. */ }
     } else {
-      payload = JSON.parse(sessionStorage.getItem(storageKey) || 'null');
+      payload = JSON.parse(localStorage.getItem(storageKey) || sessionStorage.getItem(storageKey) || 'null');
     }
   } catch (error) { payload = null; }
   if (!payload || !Array.isArray(payload.rows) || !payload.rows.length) return;

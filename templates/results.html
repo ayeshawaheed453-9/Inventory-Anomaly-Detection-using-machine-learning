@@ -1,5 +1,19 @@
 {% extends 'base.html' %}
-{% block title %}Results · Inventory Intelligence{% endblock %}
+{% block title %}Results · Inventory Intelligence<script>
+(function(){
+ const search=document.getElementById('resultsSearch'), status=document.getElementById('resultsStatus');
+ const table=document.getElementById('resultsTable'), count=document.getElementById('resultsCount');
+ if(!search||!status||!table||!count)return;
+ const rows=Array.from(table.querySelectorAll('tbody tr[data-status]'));
+ function filter(){
+  const q=search.value.trim().toLowerCase(), s=status.value; let visible=0;
+  rows.forEach(row=>{const show=row.innerText.toLowerCase().includes(q)&&(!s||row.dataset.status===s);row.hidden=!show;if(show)visible++;});
+  count.textContent='Showing '+visible+' of '+rows.length+' displayed records (100-row preview)';
+ }
+ search.addEventListener('input',filter);status.addEventListener('change',filter);
+})();
+</script>
+{% endblock %}
 {% block content %}
 <section class="dashboard-hero mb-4">
   <div class="dashboard-hero-content">
@@ -26,12 +40,17 @@
     <div><span class="anomalies-panel-kicker">LATEST ANALYSIS</span><h2>Scored dataset records</h2><p>Showing up to 100 rows. Download the CSV for the complete output.</p></div>
     <span class="anomalies-page-chip"><i class="bi bi-shield-check"></i> Review signals, not proof</span>
   </div>
+  <div class="results-toolbar">
+    <div class="results-search"><label class="form-label mb-1" for="resultsSearch">Search records</label><input class="form-control" id="resultsSearch" type="search" placeholder="Search any visible value..." autocomplete="off"></div>
+    <div class="results-status"><label class="form-label mb-1" for="resultsStatus">Status</label><select class="form-select" id="resultsStatus"><option value="">All statuses</option><option value="ANOMALY">Anomaly</option><option value="NORMAL">Normal</option></select></div>
+    <span class="results-count" id="resultsCount" aria-live="polite">Showing {{ rows|length }} of {{ summary.total }} records</span>
+  </div>
   <div class="table-responsive anomalies-table-wrap">
-    <table class="table anomalies-table align-middle mb-0">
+    <table id="resultsTable" class="table anomalies-table align-middle mb-0">
       <thead><tr><th>Row</th>{% for column in columns %}<th>{{ column }}</th>{% endfor %}</tr></thead>
       <tbody>
       {% for row in rows %}
-        <tr><td><a class="anomalies-row-link" href="{{ url_for('details', row_id=row['_row_id']) }}">{{ row['_row_number'] }} <i class="bi bi-arrow-up-right"></i></a></td>
+        <tr data-status="{{ row.get('Status','') }}"><td><a class="anomalies-row-link" href="{{ url_for('details', row_id=row['_row_id']) }}">{{ row['_row_number'] }} <i class="bi bi-arrow-up-right"></i></a></td>
         {% for column in columns %}<td>{% if column == 'Status' %}<span class="badge badge-{{ 'anomaly' if row.get(column)=='ANOMALY' else 'normal' }}">{{ row.get(column,'') }}</span>{% elif column == 'Anomaly Score' and row.get(column) is not none %}{{ '%.4f'|format(row.get(column)) }}{% else %}{{ row.get(column,'') if row.get(column) is not none else '—' }}{% endif %}</td>{% endfor %}</tr>
       {% else %}
         <tr><td colspan="{{ columns|length + 1 }}" class="text-center py-5"><i class="bi bi-inbox fs-3 d-block mb-2"></i><strong>No analysis results yet</strong><p class="text-muted mb-3">Upload a CSV file to generate scored records.</p><a class="btn btn-teal" href="{{ url_for('upload') }}">Upload dataset</a></td></tr>

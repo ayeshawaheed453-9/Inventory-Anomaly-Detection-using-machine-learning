@@ -163,6 +163,8 @@ def render_analysis_dashboard(df, threshold, generic):
         'dashboard.html', summary=summary(df), charts=charts,
         generic=generic, features=charts['features'],
         download_data_uri=download_data_uri,
+        record_rows=view_rows(df, limit=len(df)),
+        record_columns=[col for col in df.columns if col not in MODEL_OUTPUT_COLUMNS],
     )
 
 

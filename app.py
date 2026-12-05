@@ -425,8 +425,12 @@ def analyze():
 @app.route('/results')
 def results():
     df=current_results()
-    if not df.empty and validate_columns(df): return redirect(url_for('dashboard'))
-    return render_template('results.html', rows=view_rows(df, 100), summary=summary(df))
+    rows=view_rows(df, 100)
+    for row, row_id in zip(rows, df.head(100).index):
+        row['_row_id'] = int(row_id)
+        row['_row_number'] = int(row_id) + 1
+    columns=[col for col in df.columns if col not in {'pca_1','pca_2','kde_score','gmm_score','kmeans_score','baseline_score','cluster','anomaly_score'}]
+    return render_template('results.html', rows=rows, columns=columns, summary=summary(df))
 
 @app.route('/blog')
 def blog(): return render_template('blog.html')

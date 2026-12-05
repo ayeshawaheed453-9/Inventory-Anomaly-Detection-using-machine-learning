@@ -229,6 +229,6 @@
 {% if summary.total %}
 
 <script id="dashboard-data" type="application/json">{{ charts|tojson }}</script>
-<script src="{{ url_for('static', filename='js/dashboard.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}?v=20261205-dynamic-upload-charts" defer></script>
 {% endif %}
 {% endblock %}

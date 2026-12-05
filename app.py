@@ -259,32 +259,74 @@ def run_inference(raw, threshold=None):
 
 
 def run_generic_inference(raw):
+    """Analyze mixed-type CSV files without requiring inventory-specific columns."""
     if len(raw) < 2:
         raise ValueError('Upload at least two data rows so the records can be compared.')
+
     df = raw.copy()
     df.columns = [str(column).strip() for column in df.columns]
     if df.columns.duplicated().any():
         raise ValueError('The CSV contains duplicate column names after trimming whitespace.')
 
-    numeric = {}
+    # Build model features from numeric, date, and categorical columns.
+    # Original uploaded values remain untouched in the result table.
+    feature_parts = []
+    used_features = []
     for column in df.columns:
-        converted = pd.to_numeric(df[column], errors='coerce').replace([np.inf, -np.inf], np.nan)
-        present = df[column].notna() & df[column].astype(str).str.strip().ne('')
-        if not present.any() or converted[present].notna().mean() < .9:
+        series = df[column]
+        nonempty = series.notna() & series.astype(str).str.strip().ne('')
+        if not nonempty.any():
             continue
-        if converted.nunique(dropna=True) < 2:
-            continue
-        numeric[column] = converted
-    if not numeric:
-        raise ValueError('This CSV needs at least one numeric column with two or more different values.')
 
-    feature_frame = pd.DataFrame(numeric, index=df.index)
-    # Keep every uploaded record. Rows with missing numeric values are
-    # median-imputed instead of silently disappearing from the result table.
-    if len(df) < 2:
-        raise ValueError('At least two data rows are required for analysis.')
-    feature_frame = feature_frame.fillna(feature_frame.median())
+        numeric = pd.to_numeric(series, errors='coerce').replace([np.inf, -np.inf], np.nan)
+        numeric_ratio = float(numeric[nonempty].notna().mean())
+        if numeric_ratio >= .90:
+            filled = numeric.fillna(numeric.median())
+            feature_parts.append(filled.rename(column).to_frame())
+            used_features.append(column)
+            continue
+
+        # Dates are useful numeric signals even when their source format is text.
+        if any(token in column.lower() for token in ('date', 'time', 'timestamp')):
+            dates = pd.to_datetime(series, errors='coerce')
+            valid_dates = dates.notna()
+            if valid_dates.sum() >= 2 and dates[valid_dates].nunique() >= 2:
+                date_values = pd.Series(np.nan, index=df.index, dtype='float64')
+                date_values.loc[valid_dates] = dates.loc[valid_dates].astype('int64').astype('float64')
+                date_values = date_values.fillna(date_values.median())
+                feature_parts.append(date_values.rename(column + '_timestamp').to_frame())
+                used_features.append(column + '_timestamp')
+                continue
+
+        # One-hot encode small categories. For high-cardinality text/IDs,
+        # use frequency encoding to avoid creating thousands of model columns.
+        values = series.fillna('Unknown').astype(str).str.strip().replace('', 'Unknown')
+        cardinality = int(values.nunique())
+        if cardinality <= 1:
+            continue
+        if cardinality <= 20:
+            encoded = pd.get_dummies(values, prefix=column, dtype=float)
+            feature_parts.append(encoded)
+            used_features.extend(encoded.columns.tolist())
+        else:
+            frequencies = values.map(values.value_counts(normalize=True)).astype(float)
+            feature_parts.append(frequencies.rename(column + '_frequency').to_frame())
+            used_features.append(column + '_frequency')
+
+    if not feature_parts:
+        raise ValueError('This CSV has no usable columns. Include at least one column with changing numeric, date, or category values.')
+
+    feature_frame = pd.concat(feature_parts, axis=1).replace([np.inf, -np.inf], np.nan)
+    feature_frame = feature_frame.fillna(feature_frame.median(numeric_only=True)).fillna(0)
+    # Remove duplicate or constant model inputs; retain a safe constant feature
+    # only when the entire uploaded dataset has no varying values.
+    feature_frame = feature_frame.loc[:, ~feature_frame.columns.duplicated()]
+    varying = feature_frame.nunique(dropna=False) > 1
+    if varying.any():
+        feature_frame = feature_frame.loc[:, varying]
     X = feature_frame.to_numpy(dtype=float)
+    if X.shape[1] == 0 or not np.isfinite(X).all():
+        raise ValueError('The uploaded CSV could not be converted into usable numeric model features.')
 
     model = IsolationForest(n_estimators=200, contamination='auto', random_state=42, n_jobs=1)
     model.fit(X)
@@ -300,14 +342,12 @@ def run_generic_inference(raw):
         threshold = 0.0
         status = np.full(len(df), 'NORMAL')
 
-    # Keep the uploaded CSV values unchanged in the results table.
-    # Median-imputed values are used only inside feature_frame for model input.
     df['Anomaly Score'] = scores.round(6)
     df['Status'] = status
-    feature_names = ', '.join(feature_frame.columns[:5])
-    df['Key Indicators'] = f'Compared with other rows using numeric fields: {feature_names}.'
+    feature_names = ', '.join(map(str, used_features[:5]))
+    df['Key Indicators'] = f'Compared with other rows using detected fields: {feature_names}.'
     df['Recommended Action'] = np.where(status == 'ANOMALY','Review this record and its source data.','No unusual pattern was detected.')
-    save_current_analysis(df, {'generic':True,'threshold':threshold,'method':'Isolation Forest · 95th-percentile score cutoff','features':list(feature_frame.columns)})
+    save_current_analysis(df, {'generic':True,'threshold':threshold,'method':'Isolation Forest · 95th-percentile score cutoff','features':list(map(str, used_features))})
     return df, threshold
 
 @app.context_processor

@@ -343,3 +343,9 @@ h1,h2,h3,.navbar-brand{font-family:"Manrope","DM Sans",sans-serif}
 @media(max-width:991.98px){.home-hero{grid-template-columns:1fr}.home-visual{justify-self:center;max-width:520px;margin-top:.8rem}.visual-window{transform:none}.home-stats{grid-template-columns:repeat(2,1fr)}.home-stats>div:nth-child(2){border-right:0}.home-stats>div:nth-child(-n+2){border-bottom:1px solid #edf0f5}}
 @media(max-width:767.98px){.app-main{padding-top:1.2rem}.home-hero{padding:1.65rem;min-height:0}.home-hero h1{font-size:2.65rem}.home-section-head{align-items:flex-start;flex-direction:column;gap:.6rem}.home-feature-grid{grid-template-columns:1fr}.home-feature-card p{min-height:0}.home-stats>div{padding:1rem}.home-stats strong{font-size:1.4rem}}
 @media(max-width:420px){.home-hero h1{font-size:2.25rem}.home-trust{gap:.7rem}.visual-window-body{padding:1rem}.home-stats span{font-size:.65rem}.home-stats strong{font-size:1.25rem}}
+
+
+/* Accessible active navigation state and results table polish */
+.app-navbar .nav-link[aria-current="page"]{color:#fff!important;background:rgba(255,255,255,.10);border-radius:.6rem}
+.results-table-wrap{overflow-x:auto}
+@media(max-width:767.98px){.app-navbar .nav-link[aria-current="page"]{background:rgba(255,255,255,.14)}}

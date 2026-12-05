@@ -364,7 +364,8 @@ def render_anomalies_table(df, temporary_analysis=False):
         end_row=start + len(rows), columns=columns,
         anomaly_count=anomaly_count, normal_count=normal_count,
         summary=summary(df), temporary_analysis=temporary_analysis,
-        download_data_uri=download_data_uri
+        download_data_uri=download_data_uri,
+        storage_required=uses_blob_storage() and not blob_credentials_configured()
     )
 
 
@@ -423,7 +424,10 @@ def upload():
                 # response useful: show every analyzed row and its NORMAL /
                 # ANOMALY label immediately instead of redirecting to an empty
                 # results page on the next request.
-                return render_anomalies_table(df, temporary_analysis=True)
+                return render_analysis_dashboard(
+                    df, threshold,
+                    generic=bool(missing_inventory_columns),
+                )
             return redirect(url_for('dashboard'))
         except Exception as exc:
             flash('The CSV could not be analyzed: ' + str(exc), 'danger')

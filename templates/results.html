@@ -1,19 +1,5 @@
 {% extends 'base.html' %}
-{% block title %}Results · Inventory Intelligence<script>
-(function(){
- const search=document.getElementById('resultsSearch'), status=document.getElementById('resultsStatus');
- const table=document.getElementById('resultsTable'), count=document.getElementById('resultsCount');
- if(!search||!status||!table||!count)return;
- const rows=Array.from(table.querySelectorAll('tbody tr[data-status]'));
- function filter(){
-  const q=search.value.trim().toLowerCase(), s=status.value; let visible=0;
-  rows.forEach(row=>{const show=row.innerText.toLowerCase().includes(q)&&(!s||row.dataset.status===s);row.hidden=!show;if(show)visible++;});
-  count.textContent='Showing '+visible+' of '+rows.length+' displayed records (100-row preview)';
- }
- search.addEventListener('input',filter);status.addEventListener('change',filter);
-})();
-</script>
-{% endblock %}
+{% block title %}Results · Inventory Intelligence{% endblock %}
 {% block content %}
 <section class="dashboard-hero mb-4">
   <div class="dashboard-hero-content">

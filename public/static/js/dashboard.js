@@ -1,4 +1,4 @@
-document.addEventListener('DOMContentLoaded', function () {
+function initDashboardCharts() {
   const dataElement = document.getElementById('dashboard-data');
   const errorBox = document.getElementById('dashboardChartError');
   const showError = function (message) {
@@ -207,4 +207,10 @@ document.addEventListener('DOMContentLoaded', function () {
       }
     });
   }
-});
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initDashboardCharts);
+} else {
+  initDashboardCharts();
+}

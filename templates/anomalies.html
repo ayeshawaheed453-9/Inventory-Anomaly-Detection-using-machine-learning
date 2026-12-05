@@ -225,7 +225,7 @@
             return '"' + value.replace(/"/g, '""') + '"';
           }).join(',');
         })
-      ].join('\\n'));
+      ].join('\n'));
       downloadLink.download = 'inventory_anomaly_records.csv';
     }
     filterRows();

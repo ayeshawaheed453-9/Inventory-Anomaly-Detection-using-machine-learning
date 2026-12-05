@@ -66,9 +66,9 @@
     <span><i class="legend-dot legend-normal"></i> Normal <strong>{{ '{:,}'.format(summary.normal) }}</strong></span>
   </div>
   <div class="table-responsive anomalies-table-wrap">
-    <table class="table anomalies-table align-middle mb-0">
+    <table class="table anomalies-table align-middle mb-0" id="analyzedRecordsTable">
       <thead><tr><th>Row</th>{% for column in record_columns %}<th>{{ column }}</th>{% endfor %}<th>Status</th></tr></thead>
-      <tbody>
+      <tbody id="analyzedRecordsBody">
       {% for row in record_rows %}
         <tr class="record-row {{ 'record-anomaly' if row.get('Status') == 'ANOMALY' else 'record-normal' }}">
           <td>{{ loop.index }}</td>
@@ -159,7 +159,75 @@
 {% endblock %}
 
 {% block scripts %}
+<script id="uploaded-records-payload" type="application/json">{{ {'rows': record_rows, 'columns': record_columns}|tojson }}</script>
+<script>
+(function () {
+  'use strict';
+  var storageKey = 'inventory-anomaly-dashboard-records-v1';
+  var payloadNode = document.getElementById('uploaded-records-payload');
+  var payload = null;
+  try {
+    payload = JSON.parse(payloadNode ? payloadNode.textContent : 'null');
+    if (payload && Array.isArray(payload.rows) && payload.rows.length) {
+      sessionStorage.setItem(storageKey, JSON.stringify(payload));
+    } else {
+      payload = JSON.parse(sessionStorage.getItem(storageKey) || 'null');
+    }
+  } catch (error) {
+    payload = null;
+  }
+  if (!payload || !Array.isArray(payload.rows) || !payload.rows.length) return;
+
+  var table = document.getElementById('analyzedRecordsTable');
+  if (!table) return;
+  var head = table.querySelector('thead');
+  var body = document.getElementById('analyzedRecordsBody');
+  if (!head || !body) return;
+
+  var columns = Array.isArray(payload.columns) ? payload.columns : [];
+  head.replaceChildren();
+  var headerRow = document.createElement('tr');
+  ['Row'].concat(columns, ['Status']).forEach(function (name) {
+    var th = document.createElement('th');
+    th.textContent = name;
+    headerRow.appendChild(th);
+  });
+  head.appendChild(headerRow);
+
+  body.replaceChildren();
+  payload.rows.forEach(function (record, index) {
+    var tr = document.createElement('tr');
+    var status = String(record.Status || 'NORMAL').toUpperCase();
+    tr.className = 'record-row ' + (status === 'ANOMALY' ? 'record-anomaly' : 'record-normal');
+    var rowCell = document.createElement('td');
+    rowCell.textContent = String(index + 1);
+    tr.appendChild(rowCell);
+    columns.forEach(function (column) {
+      var td = document.createElement('td');
+      var value = record[column];
+      if (column === 'Anomaly Score' && value !== null && value !== undefined && value !== '') {
+        var number = Number(value);
+        td.textContent = Number.isFinite(number) ? number.toFixed(4) : String(value);
+      } else {
+        td.textContent = value === null || value === undefined || value === '' ? '—' : String(value);
+      }
+      tr.appendChild(td);
+    });
+    var statusCell = document.createElement('td');
+    var badge = document.createElement('span');
+    badge.className = 'badge badge-' + (status === 'ANOMALY' ? 'anomaly' : 'normal');
+    badge.textContent = status;
+    statusCell.appendChild(badge);
+    tr.appendChild(statusCell);
+    body.appendChild(tr);
+  });
+
+  var description = document.querySelector('.anomalies-panel-heading p');
+  if (description) description.textContent = 'All ' + payload.rows.length.toLocaleString() + ' analyzed rows are shown with their anomaly score and model classification.';
+})();
+</script>
 {% if summary.total %}
+
 <script id="dashboard-data" type="application/json">{{ charts|tojson }}</script>
 <script src="{{ url_for('static', filename='js/dashboard.js') }}" defer></script>
 {% endif %}

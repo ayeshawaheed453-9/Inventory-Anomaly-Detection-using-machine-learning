@@ -1,6 +1,9 @@
 {% extends 'base.html' %}
 {% block title %}Anomaly review · Inventory Intelligence{% endblock %}
 {% block content %}
+{% if temporary_analysis %}
+<div class="alert alert-warning" role="alert"><strong>Temporary results:</strong> Your uploaded dataset has been analyzed and is shown below. Vercel Blob storage is not connected, so other tabs and page refreshes cannot retrieve these results yet. Connect a private Blob store in Vercel to keep results available across pages.</div>
+{% endif %}
 <section class="anomalies-hero mb-4">
   <div class="anomalies-hero-content">
     <div>
@@ -17,7 +20,7 @@
         <div><span>Anomalies</span><strong>{{ '{:,}'.format(anomaly_count) }}</strong></div>
         <div><span>Normal</span><strong>{{ '{:,}'.format(normal_count) }}</strong></div>
       </div>
-      <a class="anomalies-download" href="{{ url_for('download') }}"><i class="bi bi-download"></i> Download CSV</a>
+      {% if temporary_analysis %}<a class="anomalies-download" href="{{ download_data_uri }}" download="inventory_anomaly_results.csv"><i class="bi bi-download"></i> Download CSV</a>{% else %}<a class="anomalies-download" href="{{ url_for('download') }}"><i class="bi bi-download"></i> Download CSV</a>{% endif %}
     </div>
   </div>
 </section>
@@ -27,7 +30,7 @@
     <div>
       <span class="anomalies-panel-kicker">ANALYSIS RESULTS</span>
       <h2>Analyzed records</h2>
-      <p>Showing {{ start_row }}–{{ end_row }} of {{ '{:,}'.format(total) }} analyzed records{% if total_pages > 1 %} · Page {{ page }} of {{ total_pages }}{% endif %}</p>
+      <p>Showing {{ start_row }}–{{ end_row }} of {{ '{:,}'.format(total) }} analyzed records{% if total_pages > 1 and not temporary_analysis %} · Page {{ page }} of {{ total_pages }}{% endif %}</p>
     </div>
     <span class="anomalies-page-chip"><i class="bi bi-shield-check"></i> ML classification</span>
   </div>
@@ -65,7 +68,7 @@
       <tbody>
         {% for row in rows %}
         <tr data-status="{{ row.get('Status','') }}" data-score="{{ row.get('Anomaly Score',0) }}">
-          <td><a class="anomalies-row-link" href="{{ url_for('details',row_id=row['_row_id']) }}">{{ row['_row_number'] }} <i class="bi bi-arrow-up-right"></i></a></td>
+          <td>{% if temporary_analysis %}{{ row['_row_number'] }}{% else %}<a class="anomalies-row-link" href="{{ url_for('details',row_id=row['_row_id']) }}">{{ row['_row_number'] }} <i class="bi bi-arrow-up-right"></i></a>{% endif %}</td>
           {% for column in columns %}
           <td>
             {% if column == 'Anomaly Score' %}<span class="anomalies-score">{{ '%.3f'|format(row.get(column,0)) }}</span>

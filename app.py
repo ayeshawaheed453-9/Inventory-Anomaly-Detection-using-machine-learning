@@ -328,7 +328,11 @@ def dashboard():
         except FileNotFoundError: pass
     charts=chart_data(df)
     charts['threshold']=float(threshold) if threshold is not None else None
-    return render_template('dashboard.html', summary=summary(df), charts=charts, generic=generic, features=charts['features'])
+    return render_template(
+        'dashboard.html', summary=summary(df), charts=charts, generic=generic,
+        features=charts['features'], record_rows=view_rows(df, limit=len(df)),
+        record_columns=[col for col in df.columns if col not in MODEL_OUTPUT_COLUMNS],
+    )
 
 def render_anomalies_table(df, temporary_analysis=False):
     """Build the same anomalies view for saved results and an upload response."""

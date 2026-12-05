@@ -170,20 +170,62 @@
 {% block scripts %}
 <script id="uploaded-records-payload" type="application/json">{{ {'rows': record_rows, 'columns': record_columns, 'charts': charts, 'summary': summary, 'generic': generic}|tojson }}</script>
 <script>
-(function () {
+(async function () {
   'use strict';
   var storageKey = 'inventory-anomaly-dashboard-records-v1';
+  
+  function openAnalysisDB() {
+    return new Promise(function (resolve, reject) {
+      if (!window.indexedDB) return reject(new Error('IndexedDB unavailable'));
+      var request = indexedDB.open('inventory-intelligence-cache', 1);
+      request.onupgradeneeded = function () {
+        var db = request.result;
+        if (!db.objectStoreNames.contains('analyses')) db.createObjectStore('analyses');
+      };
+      request.onsuccess = function () { resolve(request.result); };
+      request.onerror = function () { reject(request.error); };
+    });
+  }
+  function saveAnalysisDB(value) {
+    return openAnalysisDB().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction('analyses', 'readwrite');
+        tx.objectStore('analyses').put(value, 'latest');
+        tx.oncomplete = function () { db.close(); resolve(); };
+        tx.onerror = function () { db.close(); reject(tx.error); };
+        tx.onabort = function () { db.close(); reject(tx.error); };
+      });
+    });
+  }
+  function readAnalysisDB() {
+    return openAnalysisDB().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction('analyses', 'readonly');
+        var request = tx.objectStore('analyses').get('latest');
+        request.onsuccess = function () { resolve(request.result || null); };
+        request.onerror = function () { reject(request.error); };
+        tx.oncomplete = function () { db.close(); };
+      });
+    });
+  }
+
   var payloadNode = document.getElementById('uploaded-records-payload');
   var payload = null;
-  try {
-    payload = JSON.parse(payloadNode ? payloadNode.textContent : 'null');
-    if (payload && Array.isArray(payload.rows) && payload.rows.length) {
-      try { localStorage.setItem(storageKey, JSON.stringify(payload)); } catch (storageError) { /* Large uploads may exceed local storage quota. */ }
-      try { sessionStorage.setItem(storageKey, JSON.stringify(payload)); } catch (storageError) { /* Keep the live upload response usable. */ }
-    } else {
-      payload = JSON.parse(localStorage.getItem(storageKey) || sessionStorage.getItem(storageKey) || 'null');
+  try { payload = JSON.parse(payloadNode ? payloadNode.textContent : 'null'); } catch (error) { payload = null; }
+  if (payload && Array.isArray(payload.rows) && payload.rows.length) {
+    // IndexedDB is designed for larger datasets than localStorage/sessionStorage.
+    try { await saveAnalysisDB(payload); } catch (storageError) { /* Use browser storage fallbacks below. */ }
+    try { localStorage.setItem(storageKey, JSON.stringify(payload)); } catch (storageError) { /* Quota may be exceeded. */ }
+    try { sessionStorage.setItem(storageKey, JSON.stringify(payload)); } catch (storageError) { /* Quota may be exceeded. */ }
+  } else {
+    try { payload = await readAnalysisDB(); } catch (storageError) { payload = null; }
+    if (!payload) {
+      try { payload = JSON.parse(localStorage.getItem(storageKey) || 'null'); } catch (storageError) { payload = null; }
     }
-  } catch (error) { payload = null; }
+    if (!payload) {
+      try { payload = JSON.parse(sessionStorage.getItem(storageKey) || 'null'); } catch (storageError) { payload = null; }
+    }
+  }
   if (!payload || !Array.isArray(payload.rows) || !payload.rows.length) return;
 
   var summary = payload.summary || {};

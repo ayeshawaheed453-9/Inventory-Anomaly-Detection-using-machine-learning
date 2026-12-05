@@ -300,8 +300,8 @@ def run_generic_inference(raw):
         threshold = 0.0
         status = np.full(len(df), 'NORMAL')
 
-    for column in feature_frame.columns:
-        df[column] = feature_frame[column]
+    # Keep the uploaded CSV values unchanged in the results table.
+    # Median-imputed values are used only inside feature_frame for model input.
     df['Anomaly Score'] = scores.round(6)
     df['Status'] = status
     feature_names = ', '.join(feature_frame.columns[:5])

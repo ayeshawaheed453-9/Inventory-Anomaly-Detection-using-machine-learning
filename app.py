@@ -180,7 +180,7 @@ def summary(df):
 
 
 def chart_data(df):
-    data = {'status_labels':['NORMAL','ANOMALY'],'status_values':[0,0],'score_labels':[],'score_values':[],'features':[],'feature_name':None,'feature_stats':{},'category_name':None,'category_labels':[],'category_values':[],'trend_name':None,'trend_labels':[],'trend_values':[],'threshold':None}
+    data = {'status_labels':['NORMAL','ANOMALY'],'status_values':[0,0],'score_labels':[],'score_values':[],'row_labels':[],'row_scores':[],'features':[],'feature_name':None,'feature_stats':{},'category_name':None,'category_labels':[],'category_values':[],'trend_name':None,'trend_labels':[],'trend_values':[],'threshold':None}
     if df.empty: return data
 
     statuses = df.get('Status', pd.Series('NORMAL', index=df.index)).fillna('NORMAL').astype(str)
@@ -190,6 +190,11 @@ def chart_data(df):
     counts, edges = np.histogram(scores, bins=bins)
     data['score_labels'] = [f'{edges[i]:.1f}–{edges[i + 1]:.1f}' for i in range(len(edges) - 1)]
     data['score_values'] = counts.astype(int).tolist()
+    # A row-by-row score plot guarantees a third useful graph for every
+    # analyzable CSV, including datasets with only categorical columns.
+    sample_indices = np.linspace(0, len(scores) - 1, min(len(scores), 120), dtype=int)
+    data['row_labels'] = [f'Row {int(index) + 1}' for index in sample_indices]
+    data['row_scores'] = scores.iloc[sample_indices].round(4).tolist() if hasattr(scores, 'iloc') else np.asarray(scores)[sample_indices].round(4).tolist()
 
     features = numeric_feature_columns(df)
     data['features'] = features

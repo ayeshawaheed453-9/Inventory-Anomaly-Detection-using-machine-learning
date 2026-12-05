@@ -20,10 +20,11 @@
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavigation" aria-controls="mainNavigation" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
       <div class="collapse navbar-collapse" id="mainNavigation">
         <ul class="navbar-nav ms-auto align-items-lg-center">
-          <li class="nav-item"><a class="nav-link" href="{{ url_for('index') }}">Overview</a></li>
-          <li class="nav-item"><a class="nav-link" href="{{ url_for('dashboard') }}">Dashboard</a></li>
-          <li class="nav-item"><a class="nav-link" href="{{ url_for('anomalies') }}">Anomaly review</a></li>
-          <li class="nav-item"><a class="nav-link" href="{{ url_for('blog') }}">How it works</a></li>
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('index') }}" {% if request.endpoint == 'index' %}aria-current="page"{% endif %}>Overview</a></li>
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('dashboard') }}" {% if request.endpoint == 'dashboard' %}aria-current="page"{% endif %}>Dashboard</a></li>
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('anomalies') }}" {% if request.endpoint == 'anomalies' or request.endpoint == 'details' %}aria-current="page"{% endif %}>Anomaly review</a></li>
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('results') }}" {% if request.endpoint == 'results' %}aria-current="page"{% endif %}>Results</a></li>
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('blog') }}" {% if request.endpoint == 'blog' %}aria-current="page"{% endif %}>How it works</a></li>
           <li class="nav-item ms-lg-3"><a class="nav-link nav-upload" href="{{ url_for('upload') }}"><i class="bi bi-cloud-arrow-up"></i> Upload dataset</a></li>
         </ul>
       </div>

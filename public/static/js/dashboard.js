@@ -1,58 +1,76 @@
 document.addEventListener('DOMContentLoaded', function () {
   const dataElement = document.getElementById('dashboard-data');
-  if (!dataElement) return;
-  if (typeof Chart === 'undefined') {
-    const errorElement = document.getElementById('dashboardChartError');
-    if (errorElement) {
-      errorElement.textContent = 'Charts could not load. Check your internet connection and refresh the page.';
-      errorElement.classList.remove('d-none');
+  if (!dataElement || typeof Chart === 'undefined') return;
+
+  let data;
+  try { data = JSON.parse(dataElement.textContent); }
+  catch (error) {
+    const message = document.getElementById('dashboardChartError');
+    if (message) {
+      message.textContent = 'The chart data could not be read. Please upload the CSV again.';
+      message.classList.remove('d-none');
     }
     return;
   }
 
-  const data = JSON.parse(dataElement.textContent);
-  const emerald = '#0f766e';
-  const alert = '#d97706';
-  const grid = '#e2e8f0';
+  const blue = '#2563eb';
+  const blueSoft = 'rgba(37,99,235,.72)';
+  const green = '#0f9d6b';
+  const red = '#dc5252';
+  const amber = '#d97706';
+  const grid = 'rgba(148,163,184,.18)';
+  const tick = '#64748b';
   const baseOptions = {
     responsive: true,
     maintainAspectRatio: false,
+    animation: { duration: 450 },
     plugins: {
       legend: { display: false },
       tooltip: { displayColors: false }
     },
     scales: {
-      x: { grid: { display: false }, ticks: { color: '#64748b' } },
-      y: { beginAtZero: true, grid: { color: grid }, ticks: { color: '#64748b' } }
+      x: { grid: { display: false }, ticks: { color: tick, autoSkip: true, maxRotation: 35 } },
+      y: { beginAtZero: true, grid: { color: grid }, ticks: { color: tick, precision: 0 } }
     }
   };
 
-  new Chart(document.getElementById('statusChart'), {
+  function draw(id, config) {
+    const canvas = document.getElementById(id);
+    if (canvas) new Chart(canvas, config);
+  }
+
+  draw('statusChart', {
     type: 'bar',
     data: {
-      labels: data.status_labels,
-      datasets: [{ data: data.status_values, backgroundColor: [emerald, alert], borderRadius: 6, maxBarThickness: 64 }]
+      labels: data.status_labels || ['NORMAL', 'ANOMALY'],
+      datasets: [{
+        label: 'Records',
+        data: data.status_values || [0, 0],
+        backgroundColor: [green, red],
+        borderRadius: 8,
+        maxBarThickness: 76
+      }]
     },
     options: {
       ...baseOptions,
-      plugins: { ...baseOptions.plugins, tooltip: { callbacks: { label: item => `${item.formattedValue} records` } } },
-      scales: { ...baseOptions.scales, y: { ...baseOptions.scales.y, title: { display: true, text: 'Records' } } }
+      plugins: { ...baseOptions.plugins, tooltip: { callbacks: { label: item => item.formattedValue + ' records' } } },
+      scales: { ...baseOptions.scales, y: { ...baseOptions.scales.y, title: { display: true, text: 'Number of records', color: tick } } }
     }
   });
 
-  new Chart(document.getElementById('scoreChart'), {
+  draw('scoreChart', {
     type: 'bar',
     data: {
-      labels: data.score_labels,
-      datasets: [{ data: data.score_values, backgroundColor: emerald, borderRadius: 4, maxBarThickness: 42 }]
+      labels: data.score_labels || [],
+      datasets: [{ label: 'Records', data: data.score_values || [], backgroundColor: blueSoft, borderColor: blue, borderWidth: 1, borderRadius: 5, maxBarThickness: 42 }]
     },
     options: {
       ...baseOptions,
-      plugins: { ...baseOptions.plugins, tooltip: { callbacks: { label: item => `${item.formattedValue} records` } } },
+      plugins: { ...baseOptions.plugins, tooltip: { callbacks: { label: item => item.formattedValue + ' records' } } },
       scales: {
         ...baseOptions.scales,
-        x: { ...baseOptions.scales.x, title: { display: true, text: 'Anomaly score interval' } },
-        y: { ...baseOptions.scales.y, title: { display: true, text: 'Records' } }
+        x: { ...baseOptions.scales.x, title: { display: true, text: 'Anomaly score range', color: tick } },
+        y: { ...baseOptions.scales.y, title: { display: true, text: 'Number of records', color: tick } }
       }
     }
   });
@@ -63,75 +81,72 @@ document.addEventListener('DOMContentLoaded', function () {
     const featureChart = new Chart(featureCanvas, {
       type: 'bar',
       data: {
-        labels: data.status_labels,
+        labels: data.status_labels || ['NORMAL', 'ANOMALY'],
         datasets: [{
-          data: data.feature_stats[featureSelect.value] || [],
-          backgroundColor: emerald,
-          borderRadius: 6,
-          maxBarThickness: 72
+          label: 'Median value',
+          data: (data.feature_stats || {})[featureSelect.value] || [],
+          backgroundColor: [green, red],
+          borderRadius: 7,
+          maxBarThickness: 76
         }]
       },
       options: {
         ...baseOptions,
         scales: {
           ...baseOptions.scales,
-          y: { ...baseOptions.scales.y, beginAtZero: false, title: { display: true, text: featureSelect.value } }
+          y: { ...baseOptions.scales.y, beginAtZero: false, title: { display: true, text: featureSelect.value, color: tick } }
         }
       }
     });
-
     featureSelect.addEventListener('change', function () {
       const feature = featureSelect.value;
-      featureChart.data.datasets[0].data = data.feature_stats[feature] || [];
+      featureChart.data.datasets[0].data = (data.feature_stats || {})[feature] || [];
       featureChart.options.scales.y.title.text = feature;
       featureChart.update();
-      document.getElementById('featureChartTitle').textContent =
-        `Median ${feature} for normal and flagged rows, in the feature’s original units.`;
+      const title = document.getElementById('featureChartTitle');
+      if (title) title.textContent = 'Median ' + feature + ' for normal and flagged records.';
     });
   }
 
-  const categoryCanvas = document.getElementById('categoryChart');
-  if (categoryCanvas) {
-    new Chart(categoryCanvas, {
-      type: 'bar',
-      data: {
-        labels: data.category_labels,
-        datasets: [{ data: data.category_values, backgroundColor: amber, borderRadius: 5, maxBarThickness: 48 }]
+  draw('categoryChart', {
+    type: 'bar',
+    data: {
+      labels: data.category_labels || [],
+      datasets: [{ label: 'Flagged records', data: data.category_values || [], backgroundColor: blueSoft, borderColor: blue, borderWidth: 1, borderRadius: 5 }]
+    },
+    options: {
+      ...baseOptions,
+      indexAxis: 'y',
+      scales: {
+        x: { ...baseOptions.scales.y, max: 100, ticks: { color: tick, callback: value => value + '%' }, title: { display: true, text: 'Flagged records (%)', color: tick } },
+        y: { ...baseOptions.scales.x }
       },
-      options: {
-        ...baseOptions,
-        indexAxis: 'y',
-        scales: {
-          x: { ...baseOptions.scales.y, max: 100, title: { display: true, text: 'Flagged records (%)' } },
-          y: { ...baseOptions.scales.x }
-        },
-        plugins: {
-          ...baseOptions.plugins,
-          tooltip: { callbacks: { label: item => `${item.formattedValue}% flagged` } }
-        }
-      }
-    });
-  }
+      plugins: { ...baseOptions.plugins, tooltip: { callbacks: { label: item => item.formattedValue + '% flagged' } } }
+    }
+  });
 
-  const trendCanvas = document.getElementById('trendChart');
-  if (trendCanvas) {
-    new Chart(trendCanvas, {
-      type: 'bar',
-      data: {
-        labels: data.trend_labels,
-        datasets: [{ data: data.trend_values, backgroundColor: amber, borderRadius: 4, maxBarThickness: 36 }]
+  draw('trendChart', {
+    type: 'line',
+    data: {
+      labels: data.trend_labels || [],
+      datasets: [{
+        label: 'Anomaly rate',
+        data: data.trend_values || [],
+        borderColor: blue,
+        backgroundColor: 'rgba(37,99,235,.12)',
+        fill: true,
+        tension: .28,
+        pointRadius: 3,
+        pointHoverRadius: 5
+      }]
+    },
+    options: {
+      ...baseOptions,
+      scales: {
+        ...baseOptions.scales,
+        y: { ...baseOptions.scales.y, max: 100, ticks: { color: tick, callback: value => value + '%' }, title: { display: true, text: 'Flagged records (%)', color: tick } }
       },
-      options: {
-        ...baseOptions,
-        scales: {
-          ...baseOptions.scales,
-          y: { ...baseOptions.scales.y, max: 100, title: { display: true, text: 'Flagged records (%)' } }
-        },
-        plugins: {
-          ...baseOptions.plugins,
-          tooltip: { callbacks: { label: item => `${item.formattedValue}% flagged` } }
-        }
-      }
-    });
-  }
+      plugins: { ...baseOptions.plugins, tooltip: { callbacks: { label: item => item.formattedValue + '% flagged' } } }
+    }
+  });
 });

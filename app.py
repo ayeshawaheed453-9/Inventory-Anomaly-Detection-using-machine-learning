@@ -418,7 +418,8 @@ def upload():
                 raise ValueError('Duplicate column names found: ' + ', '.join(duplicates[:5]))
 
             missing_inventory_columns = validate_columns(raw)
-            if missing_inventory_columns:
+            used_generic = bool(missing_inventory_columns)
+            if used_generic:
                 df, threshold = run_generic_inference(raw)
             else:
                 # Prefer the trained inventory ensemble. If its model artifacts
@@ -428,6 +429,7 @@ def upload():
                     df, threshold = run_inference(raw)
                 except FileNotFoundError:
                     df, threshold = run_generic_inference(raw)
+                    used_generic = True
             # Render the just-analyzed dataframe in this same POST response.
             # This guarantees the uploaded rows are visible immediately, even
             # when Vercel Blob is not configured or a later GET request runs in
@@ -436,7 +438,7 @@ def upload():
             # for the other tabs and future visits.
             return render_analysis_dashboard(
                 df, threshold,
-                generic=bool(missing_inventory_columns),
+                generic=used_generic,
             )
         except Exception as exc:
             flash('The CSV could not be analyzed: ' + str(exc), 'danger')

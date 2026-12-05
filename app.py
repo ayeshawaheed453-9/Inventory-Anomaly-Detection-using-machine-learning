@@ -278,11 +278,10 @@ def run_generic_inference(raw):
         raise ValueError('This CSV needs at least one numeric column with two or more different values.')
 
     feature_frame = pd.DataFrame(numeric, index=df.index)
-    valid_rows = feature_frame.notna().any(axis=1)
-    df = df.loc[valid_rows].reset_index(drop=True)
-    feature_frame = feature_frame.loc[valid_rows].reset_index(drop=True)
+    # Keep every uploaded record. Rows with missing numeric values are
+    # median-imputed instead of silently disappearing from the result table.
     if len(df) < 2:
-        raise ValueError('At least two rows need usable numeric values for analysis.')
+        raise ValueError('At least two data rows are required for analysis.')
     feature_frame = feature_frame.fillna(feature_frame.median())
     X = feature_frame.to_numpy(dtype=float)
 
@@ -334,8 +333,10 @@ def dashboard():
 
 def render_anomalies_table(df, temporary_analysis=False):
     """Build the same anomalies view for saved results and an upload response."""
-    page_size = 50
     total = len(df)
+    # Without persistent Blob storage, the upload response cannot be paged
+    # across separate Vercel requests. Show every analyzed row in that response.
+    page_size = max(total, 1) if temporary_analysis else 50
     status_series = df.get('Status', pd.Series('NORMAL', index=df.index)).fillna('NORMAL').astype(str)
     anomaly_count = int(status_series.eq('ANOMALY').sum())
     normal_count = int(status_series.eq('NORMAL').sum())

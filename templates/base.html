@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#0f172a">
+  <meta name="theme-color" content="#0b1f3a">
   <title>{% block title %}{{ project_name }}{% endblock %}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
@@ -24,8 +24,9 @@
           <li class="nav-item"><a class="nav-link" href="{{ url_for('dashboard') }}" {% if request.endpoint == 'dashboard' %}aria-current="page"{% endif %}>Dashboard</a></li>
           <li class="nav-item"><a class="nav-link" href="{{ url_for('anomalies') }}" {% if request.endpoint == 'anomalies' or request.endpoint == 'details' %}aria-current="page"{% endif %}>Anomalies</a></li>
           <li class="nav-item"><a class="nav-link" href="{{ url_for('results') }}" {% if request.endpoint == 'results' %}aria-current="page"{% endif %}>Results</a></li>
-          <li class="nav-item"><a class="nav-link" href="{{ url_for('blog') }}" {% if request.endpoint == 'blog' %}aria-current="page"{% endif %}>Blog</a></li>
-          <li class="nav-item ms-lg-3"><a class="nav-link nav-upload" href="{{ url_for('upload') }}" {% if request.endpoint == 'upload' %}aria-current="page"{% endif %}><i class="bi bi-cloud-arrow-up"></i> Upload dataset</a></li>
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('blog') }}" {% if request.endpoint == 'blog' %}aria-current="page"{% endif %}>Method</a></li>
+          <li class="nav-item ms-lg-2"><button class="theme-toggle nav-link" type="button" id="themeToggle" aria-label="Switch color theme" title="Switch color theme"><i class="bi bi-moon-stars" aria-hidden="true"></i><span class="visually-hidden">Toggle theme</span></button></li>
+          <li class="nav-item ms-lg-2"><a class="nav-link nav-upload" href="{{ url_for('upload') }}" {% if request.endpoint == 'upload' %}aria-current="page"{% endif %}><i class="bi bi-cloud-arrow-up"></i> Upload dataset</a></li>
         </ul>
       </div>
     </div>

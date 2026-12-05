@@ -395,19 +395,20 @@ def dashboard():
     )
 
 def render_anomalies_table(df, temporary_analysis=False):
-    """Build the same anomalies view for saved results and an upload response."""
-    total = len(df)
-    # Without persistent Blob storage, the upload response cannot be paged
-    # across separate Vercel requests. Show every analyzed row in that response.
-    page_size = max(total, 1) if temporary_analysis else 50
-    status_series = df.get('Status', pd.Series('NORMAL', index=df.index)).fillna('NORMAL').astype(str)
+    """Show anomaly rows only while retaining whole-dataset summary counts."""
+    status_series = df.get('Status', pd.Series('NORMAL', index=df.index)).fillna('NORMAL').astype(str).str.upper()
     anomaly_count = int(status_series.eq('ANOMALY').sum())
     normal_count = int(status_series.eq('NORMAL').sum())
+    anomaly_df = df.loc[status_series.eq('ANOMALY')].copy()
+    total = len(anomaly_df)
+    # Keep every anomaly visible in the immediate upload response. Saved
+    # datasets use pagination so large files remain usable.
+    page_size = max(total, 1) if temporary_analysis else 50
     total_pages = max(1, (total + page_size - 1) // page_size)
     page = request.args.get('page', 1, type=int) or 1
     page = min(max(1, page), total_pages)
     start = (page - 1) * page_size
-    page_df = df.iloc[start:start + page_size]
+    page_df = anomaly_df.iloc[start:start + page_size]
     rows = view_rows(page_df, limit=page_size)
     for row, row_id in zip(rows, page_df.index):
         row['_row_id'] = int(row_id)
@@ -416,7 +417,7 @@ def render_anomalies_table(df, temporary_analysis=False):
     columns = source_columns + [col for col in ['Anomaly Score', 'Status', 'Recommended Action'] if col in df.columns]
     download_data_uri = None
     if temporary_analysis:
-        csv_bytes = df.to_csv(index=False).encode('utf-8-sig')
+        csv_bytes = anomaly_df.to_csv(index=False).encode('utf-8-sig')
         download_data_uri = 'data:text/csv;base64,' + base64.b64encode(csv_bytes).decode('ascii')
     return render_template(
         'anomalies.html', rows=rows, total=total, page=page,

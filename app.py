@@ -332,41 +332,48 @@ def dashboard():
     charts['threshold']=float(threshold) if threshold is not None else None
     return render_template('dashboard.html', summary=summary(df), charts=charts, generic=generic, features=charts['features'])
 
-@app.route('/anomalies')
-def anomalies():
-    df=current_results()
-    if not df.empty:
-        for col in ['Product ID','Store ID','Category','Status']:
-            val=request.args.get(col.lower().replace(' ','_'))
-            if val and col in df: df=df[df[col].astype(str).eq(val)]
-        try:
-            minimum=float(request.args.get('min_score','0'))
-            if 'Anomaly Score' in df: df=df[pd.to_numeric(df['Anomaly Score'],errors='coerce').fillna(0)>=minimum]
-        except ValueError: pass
-    page_size=50
-    total=len(df)
-    status_series=df.get('Status',pd.Series('NORMAL',index=df.index)).fillna('NORMAL').astype(str)
-    anomaly_count=int(status_series.eq('ANOMALY').sum())
-    normal_count=int(status_series.eq('NORMAL').sum())
-    total_pages=max(1,(total+page_size-1)//page_size)
-    page=request.args.get('page',1,type=int) or 1
-    page=min(max(1,page),total_pages)
-    start=(page-1)*page_size
-    page_df=df.iloc[start:start+page_size]
-    rows=view_rows(page_df)
-    for row,row_id in zip(rows,page_df.index):
-        row['_row_id']=int(row_id)
-        row['_row_number']=int(row_id)+1
-    # Show every uploaded/source column, followed by the classification fields.
-    source_columns=[col for col in df.columns if col not in MODEL_OUTPUT_COLUMNS]
-    columns=source_columns+[col for col in ['Anomaly Score','Status','Recommended Action'] if col in df.columns]
+def render_anomalies_table(df, temporary_analysis=False):
+    """Build the same anomalies view for saved results and an upload response."""
+    page_size = 50
+    total = len(df)
+    status_series = df.get('Status', pd.Series('NORMAL', index=df.index)).fillna('NORMAL').astype(str)
+    anomaly_count = int(status_series.eq('ANOMALY').sum())
+    normal_count = int(status_series.eq('NORMAL').sum())
+    total_pages = max(1, (total + page_size - 1) // page_size)
+    page = request.args.get('page', 1, type=int) or 1
+    page = min(max(1, page), total_pages)
+    start = (page - 1) * page_size
+    page_df = df.iloc[start:start + page_size]
+    rows = view_rows(page_df, limit=page_size)
+    for row, row_id in zip(rows, page_df.index):
+        row['_row_id'] = int(row_id)
+        row['_row_number'] = int(row_id) + 1
+    source_columns = [col for col in df.columns if col not in MODEL_OUTPUT_COLUMNS]
+    columns = source_columns + [col for col in ['Anomaly Score', 'Status', 'Recommended Action'] if col in df.columns]
     return render_template(
         'anomalies.html', rows=rows, total=total, page=page,
-        total_pages=total_pages, start_row=start+1 if total else 0,
-        end_row=start+len(rows), columns=columns,
+        total_pages=total_pages, start_row=start + 1 if total else 0,
+        end_row=start + len(rows), columns=columns,
         anomaly_count=anomaly_count, normal_count=normal_count,
-        summary=summary(df)
+        summary=summary(df), temporary_analysis=temporary_analysis
     )
+
+
+@app.route('/anomalies')
+def anomalies():
+    df = current_results()
+    if not df.empty:
+        for col in ['Product ID', 'Store ID', 'Category', 'Status']:
+            val = request.args.get(col.lower().replace(' ', '_'))
+            if val and col in df:
+                df = df[df[col].astype(str).eq(val)]
+        try:
+            minimum = float(request.args.get('min_score', '0'))
+            if 'Anomaly Score' in df:
+                df = df[pd.to_numeric(df['Anomaly Score'], errors='coerce').fillna(0) >= minimum]
+        except ValueError:
+            pass
+    return render_anomalies_table(df)
 
 @app.route('/details/<int:row_id>')
 def details(row_id):
@@ -413,7 +420,8 @@ def upload():
                     'success'
                 )
             if uses_blob_storage() and not blob_credentials_configured():
-                return render_analysis_dashboard(df, threshold, generic=bool(missing_inventory_columns))
+                flash('Analysis completed. This Vercel deployment has no connected Blob storage, so this results view is available now but cannot be retained when you open another page or refresh. Connect a private Blob store to make the Anomalies tab persistent.', 'warning')
+                return render_anomalies_table(df, temporary_analysis=True)
             return redirect(url_for('dashboard'))
         except Exception as exc:
             flash('The CSV could not be analyzed: ' + str(exc), 'danger')

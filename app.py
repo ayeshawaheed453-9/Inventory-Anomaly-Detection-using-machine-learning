@@ -421,7 +421,13 @@ def upload():
             if missing_inventory_columns:
                 df, threshold = run_generic_inference(raw)
             else:
-                df, threshold = run_inference(raw)
+                # Prefer the trained inventory ensemble. If its model artifacts
+                # are absent in the deployment, still analyze this uploaded CSV
+                # with the generic Isolation Forest instead of losing the rows.
+                try:
+                    df, threshold = run_inference(raw)
+                except FileNotFoundError:
+                    df, threshold = run_generic_inference(raw)
             # Render the just-analyzed dataframe in this same POST response.
             # This guarantees the uploaded rows are visible immediately, even
             # when Vercel Blob is not configured or a later GET request runs in

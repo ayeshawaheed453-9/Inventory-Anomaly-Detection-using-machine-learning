@@ -838,3 +838,19 @@ body{background-image:radial-gradient(ellipse at 8% 0%,rgba(37,99,235,.05),trans
   .feature-select-wrap{max-width:none;width:100%}
   .dashboard-action{justify-content:center}
 }
+
+
+/* One consistent primary action style across every page. */
+.btn,.btn-primary,.btn-secondary,.btn-success,.btn-info,.btn-warning,.btn-danger,.btn-light,.btn-dark,.btn-outline-primary,.btn-outline-secondary,.btn-outline-success,.btn-outline-info,.btn-outline-warning,.btn-outline-danger,.btn-home-primary,.btn-home-secondary,.dashboard-action,.dashboard-action-secondary,.upload-submit,.anomalies-download,.anomalies-page-button,.anomalies-clear,.nav-upload{
+  background:var(--action)!important;
+  border:1px solid var(--action)!important;
+  color:#fff!important;
+  border-radius:9px!important;
+  font-weight:700!important;
+  box-shadow:0 4px 12px rgba(37,99,235,.13)!important;
+}
+.btn:hover,.btn-primary:hover,.btn-secondary:hover,.btn-success:hover,.btn-info:hover,.btn-warning:hover,.btn-danger:hover,.btn-light:hover,.btn-dark:hover,.btn-outline-primary:hover,.btn-outline-secondary:hover,.btn-outline-success:hover,.btn-outline-info:hover,.btn-outline-warning:hover,.btn-outline-danger:hover,.btn-home-primary:hover,.btn-home-secondary:hover,.dashboard-action:hover,.dashboard-action-secondary:hover,.upload-submit:hover,.anomalies-download:hover,.anomalies-page-button:hover,.anomalies-clear:hover,.nav-upload:hover{
+  background:var(--action-hover)!important;
+  border-color:var(--action-hover)!important;
+  color:#fff!important;
+}

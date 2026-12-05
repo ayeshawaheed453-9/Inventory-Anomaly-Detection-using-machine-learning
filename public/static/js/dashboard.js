@@ -7,16 +7,56 @@ document.addEventListener('DOMContentLoaded', function () {
     errorBox.classList.remove('d-none');
   };
   if (!dataElement) return;
-  if (typeof window.Chart === 'undefined') {
-    showError('Charts could not load. Please refresh the page and check your internet connection.');
-    return;
-  }
 
   let data;
   try {
     data = JSON.parse(dataElement.textContent || '{}');
   } catch (error) {
     showError('The uploaded dataset chart data could not be read. Please upload the CSV again.');
+    return;
+  }
+
+  // Render readable, data-driven bar charts even if the Chart.js CDN is
+  // blocked by the browser/network. This keeps uploaded CSV charts visible.
+  function renderFallbackBars(canvasId, labels, values, suffix) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return;
+    const host = document.createElement('div');
+    host.className = 'dashboard-fallback-chart';
+    host.style.cssText = 'display:grid;gap:12px;padding:12px 4px;max-height:360px;overflow:auto;';
+    const numericValues = (values || []).map(value => Number(value) || 0);
+    const maxValue = Math.max(1, ...numericValues);
+    (labels || []).forEach((label, index) => {
+      const item = document.createElement('div');
+      item.style.cssText = 'display:grid;grid-template-columns:minmax(90px,1fr) 3fr auto;gap:10px;align-items:center;font-size:13px;';
+      const name = document.createElement('span');
+      name.textContent = String(label);
+      name.style.cssText = 'overflow-wrap:anywhere;color:var(--bs-body-color,#475569);';
+      const track = document.createElement('span');
+      track.style.cssText = 'display:block;height:14px;border-radius:99px;background:rgba(148,163,184,.18);overflow:hidden;';
+      const bar = document.createElement('span');
+      bar.style.cssText = 'display:block;height:100%;width:' + Math.max(0, numericValues[index] / maxValue * 100) + '%;border-radius:99px;background:' + (String(label).toUpperCase().includes('ANOMALY') ? '#dc5252' : '#2563eb') + ';';
+      track.appendChild(bar);
+      const amount = document.createElement('strong');
+      amount.textContent = numericValues[index].toLocaleString() + (suffix || '');
+      item.append(name, track, amount);
+      host.appendChild(item);
+    });
+    canvas.replaceWith(host);
+  }
+
+  if (typeof window.Chart === 'undefined') {
+    renderFallbackBars('statusChart', data.status_labels || ['NORMAL','ANOMALY'], data.status_values || [0,0], ' records');
+    renderFallbackBars('scoreChart', data.score_labels || [], data.score_values || [], ' records');
+    if (data.feature_name && data.feature_stats) {
+      renderFallbackBars('featureComparisonChart', data.status_labels || ['NORMAL','ANOMALY'], data.feature_stats[data.feature_name] || [], '');
+    }
+    if (data.category_labels && data.category_labels.length) {
+      renderFallbackBars('categoryChart', data.category_labels, data.category_values || [], '%');
+    }
+    if (data.trend_labels && data.trend_labels.length) {
+      renderFallbackBars('trendChart', data.trend_labels, data.trend_values || [], '%');
+    }
     return;
   }
 

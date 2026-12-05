@@ -11,11 +11,11 @@
     <div>
       <div class="anomalies-eyebrow"><span class="anomalies-hero-icon"><i class="bi bi-exclamation-diamond"></i></span> RECORD REVIEW</div>
       <h1>Record review</h1>
-      <p>Every row from your uploaded dataset is classified as Anomaly or Normal. Review the original values and model scores below.</p>
+      <p>Only records classified as anomalies are listed here. Normal-record totals remain available for comparison.</p>
     </div>
     <div class="anomalies-hero-side">
       <div class="anomalies-total">
-        <span>Uploaded records analyzed</span>
+        <span>Anomaly records detected</span>
         <strong>{{ '{:,}'.format(total) }}</strong>
       </div>
       <div class="anomalies-status-summary" aria-label="Classification summary">
@@ -39,7 +39,7 @@
 
   <div class="anomalies-toolbar">
     <div class="anomalies-filter search-filter">
-      <label for="tableSearch">Search this page</label>
+      <label for="tableSearch">Search anomaly records</label>
       <div class="input-group">
         <span class="input-group-text"><i class="bi bi-search"></i></span>
         <input id="tableSearch" class="form-control" type="search" placeholder="Search records..." autocomplete="off">
@@ -66,7 +66,7 @@
     <span><i class="legend-dot legend-anomaly"></i> Anomaly <strong>{{ '{:,}'.format(anomaly_count) }}</strong></span>
     <span><i class="legend-dot legend-normal"></i> Normal <strong>{{ '{:,}'.format(normal_count) }}</strong></span>
   </div>
-  <p class="anomalies-filter-hint"><i class="bi bi-info-circle"></i> Each displayed row keeps its uploaded values and its model classification. Search and status filters help you separate normal records from anomalies.{% if temporary_analysis %} All analyzed rows are included in this upload response.{% else %} Use the page controls to review the complete saved dataset.{% endif %}</p>
+  <p class="anomalies-filter-hint"><i class="bi bi-info-circle"></i> Each displayed row keeps its uploaded values and its model classification. Search, status and score filters help you review flagged records.{% if temporary_analysis %} All detected anomaly rows are included in this upload response.{% else %} Use the page controls to review the complete saved dataset.{% endif %}</p>
 
   <div class="table-responsive anomalies-table-wrap">
     <table class="table anomalies-table align-middle mb-0" id="anomalyTable">
@@ -84,7 +84,7 @@
           {% endfor %}
         </tr>
         {% else %}
-        <tr class="anomalies-empty"><td colspan="{{ columns|length + 1 }}"><i class="bi bi-inbox"></i><strong>No analyzed dataset yet</strong><span>Upload a CSV dataset first. Your analyzed rows will appear here.</span></td></tr>
+        <tr class="anomalies-empty"><td colspan="{{ columns|length + 1 }}"><i class="bi bi-inbox"></i><strong>No anomaly records yet</strong><span>Upload and analyze a CSV dataset. Detected anomaly rows will appear here.</span></td></tr>
         {% endfor %}
         <tr id="clientNoMatches" class="anomalies-empty" hidden><td colspan="{{ columns|length + 1 }}"><i class="bi bi-search"></i><strong>No matching records</strong><span>Try changing or clearing the filters.</span></td></tr>
       </tbody>
@@ -128,6 +128,42 @@
     noMatches.hidden = visibleCount > 0 || rows.length === 0;
     visibleRows.textContent = `${visibleCount} of ${rows.length} rows on this page`;
   }
+
+  // Click any column heading to sort the visible anomaly rows. A second
+  // click reverses the order; numeric values sort numerically.
+  (function enableColumnSorting() {
+    const table = document.getElementById('anomalyTable');
+    const headerCells = table ? Array.from(table.querySelectorAll('thead th')) : [];
+    headerCells.forEach(function (header, columnIndex) {
+      header.tabIndex = 0;
+      header.setAttribute('role', 'button');
+      header.title = 'Sort by ' + header.textContent.trim();
+      let ascending = true;
+      function sortRows() {
+        const body = table.querySelector('tbody');
+        const rows = Array.from(body.querySelectorAll('tr[data-status]'));
+        rows.sort(function (a, b) {
+          const left = (a.children[columnIndex]?.innerText || '').trim();
+          const right = (b.children[columnIndex]?.innerText || '').trim();
+          const leftNumber = Number(left.replace(/,/g, ''));
+          const rightNumber = Number(right.replace(/,/g, ''));
+          let comparison = left !== '' && right !== '' && Number.isFinite(leftNumber) && Number.isFinite(rightNumber)
+            ? leftNumber - rightNumber
+            : left.localeCompare(right, undefined, { numeric: true, sensitivity: 'base' });
+          return ascending ? comparison : -comparison;
+        });
+        rows.forEach(function (row) { body.appendChild(row); });
+        ascending = !ascending;
+      }
+      header.addEventListener('click', sortRows);
+      header.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          sortRows();
+        }
+      });
+    });
+  })();
 
   searchInput.addEventListener('input', filterRows);
   statusInput.addEventListener('change', filterRows);

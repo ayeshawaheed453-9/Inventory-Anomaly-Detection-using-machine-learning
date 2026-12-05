@@ -333,7 +333,8 @@ def dashboard():
     return render_template(
         'dashboard.html', summary=summary(df), charts=charts, generic=generic,
         features=charts['features'], record_rows=view_rows(df, limit=len(df)),
-        record_columns=[col for col in df.columns if col not in MODEL_OUTPUT_COLUMNS],
+        record_columns=[col for col in df.columns if col not in MODEL_OUTPUT_COLUMNS] + [col for col in ['Anomaly Score', 'Recommended Action'] if col in df.columns],
+        download_data_uri=None,
     )
 
 def render_anomalies_table(df, temporary_analysis=False):

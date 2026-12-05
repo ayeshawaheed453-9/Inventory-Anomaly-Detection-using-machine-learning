@@ -42,7 +42,9 @@ def clean_inventory_data(df: pd.DataFrame) -> pd.DataFrame:
             out[col] = pd.to_numeric(out[col], errors="coerce")
     # Keep rows with valid observation identity; median-impute numeric values so
     # uploaded files remain usable while preserving unusual valid values.
-    out = out.drop_duplicates().copy()
+    # Do not drop duplicate observations: each uploaded CSV row must
+    # receive its own anomaly classification and remain visible in results.
+    out = out.copy()
     for col in NUMERIC_COLUMNS:
         if col in out:
             out[col] = out[col].replace([np.inf, -np.inf], np.nan)

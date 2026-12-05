@@ -412,18 +412,8 @@ def upload():
             missing_inventory_columns = validate_columns(raw)
             if missing_inventory_columns:
                 df, threshold = run_generic_inference(raw)
-                flash(
-                    f'Analysis complete: {len(df):,} records analyzed with Isolation Forest using numeric columns. '
-                    'The 95th-percentile score cutoff flags records for review.',
-                    'success'
-                )
             else:
                 df, threshold = run_inference(raw)
-                flash(
-                    f'Inventory analysis complete: {len(df):,} records scored using the saved ML ensemble '
-                    f'(threshold {threshold:.3f}).',
-                    'success'
-                )
             if uses_blob_storage() and not blob_credentials_configured():
                 # Render the fresh analysis immediately with charts and a direct
                 # results download. No temporary-storage warning is shown in the UI.

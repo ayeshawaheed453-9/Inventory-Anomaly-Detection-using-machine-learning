@@ -472,7 +472,11 @@ def upload():
                 # with the generic Isolation Forest instead of losing the rows.
                 try:
                     df, threshold = run_inference(raw)
-                except FileNotFoundError:
+                except Exception:
+                    # A CSV can have inventory-like headers but still differ
+                    # from the trained model's expected schema or value types.
+                    # Fall back to the general mixed-type detector so the
+                    # uploaded dataset can still be analyzed.
                     df, threshold = run_generic_inference(raw)
                     used_generic = True
             # Render the just-analyzed dataframe in this same POST response.

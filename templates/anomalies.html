@@ -145,7 +145,8 @@
     }
     if (!cached || !Array.isArray(cached.rows) || !cached.rows.length) return;
 
-    var columns = Array.isArray(cached.columns) ? cached.columns : [];
+    var columns = Array.isArray(cached.columns) ? cached.columns.slice() : [];
+    if (columns.indexOf('Status') < 0) columns.push('Status');
     var anomalyRows = cached.rows.filter(function (row) {
       return String(row.Status || 'NORMAL').toUpperCase() === 'ANOMALY';
     });

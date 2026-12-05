@@ -132,6 +132,104 @@
   searchInput.addEventListener('input', filterRows);
   statusInput.addEventListener('change', filterRows);
   scoreInput.addEventListener('input', filterRows);
+  // Vercel serverless requests may not share local disk. Reuse the just-uploaded
+  // analysis cached by the Dashboard in this browser session when Blob is absent.
+  (function restoreUploadedAnomalies() {
+    var rowsOnPage = document.querySelectorAll('#anomalyTable tbody tr[data-status]').length;
+    if (rowsOnPage) return;
+    var cached;
+    try {
+      cached = JSON.parse(sessionStorage.getItem('inventory-anomaly-dashboard-records-v1') || 'null');
+    } catch (error) {
+      cached = null;
+    }
+    if (!cached || !Array.isArray(cached.rows) || !cached.rows.length) return;
+
+    var columns = Array.isArray(cached.columns) ? cached.columns : [];
+    var anomalyRows = cached.rows.filter(function (row) {
+      return String(row.Status || 'NORMAL').toUpperCase() === 'ANOMALY';
+    });
+    var table = document.getElementById('anomalyTable');
+    var headRow = table.querySelector('thead tr');
+    var body = table.querySelector('tbody');
+    var emptyCellCount = columns.length + 1;
+    headRow.replaceChildren();
+    ['Row'].concat(columns).forEach(function (column) {
+      var th = document.createElement('th');
+      th.scope = 'col';
+      th.textContent = column;
+      headRow.appendChild(th);
+    });
+    body.replaceChildren();
+    anomalyRows.forEach(function (record, index) {
+      var tr = document.createElement('tr');
+      var status = String(record.Status || 'ANOMALY').toUpperCase();
+      tr.className = 'record-row record-anomaly';
+      tr.dataset.status = status;
+      tr.dataset.score = String(Number(record['Anomaly Score']) || 0);
+      var numberCell = document.createElement('td');
+      numberCell.textContent = String(index + 1);
+      tr.appendChild(numberCell);
+      columns.forEach(function (column) {
+        var td = document.createElement('td');
+        var value = record[column];
+        if (column === 'Status') {
+          var badge = document.createElement('span');
+          badge.className = 'badge badge-anomaly';
+          badge.textContent = status;
+          td.appendChild(badge);
+        } else if (column === 'Anomaly Score' && value !== null && value !== undefined && value !== '') {
+          var score = Number(value);
+          td.textContent = Number.isFinite(score) ? score.toFixed(4) : String(value);
+        } else {
+          td.textContent = value === null || value === undefined || value === '' ? '—' : String(value);
+        }
+        tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+    if (!anomalyRows.length) {
+      var empty = document.createElement('tr');
+      empty.className = 'anomalies-empty';
+      var cell = document.createElement('td');
+      cell.colSpan = emptyCellCount;
+      cell.textContent = 'No anomalies were detected in this uploaded dataset.';
+      empty.appendChild(cell);
+      body.appendChild(empty);
+    }
+
+    var totalAnomalies = anomalyRows.length;
+    var totalNormal = cached.rows.length - totalAnomalies;
+    var totalNode = document.querySelector('.anomalies-total strong');
+    var summaryBlocks = document.querySelectorAll('.anomalies-status-summary strong');
+    if (totalNode) totalNode.textContent = cached.rows.length.toLocaleString();
+    if (summaryBlocks[0]) summaryBlocks[0].textContent = totalAnomalies.toLocaleString();
+    if (summaryBlocks[1]) summaryBlocks[1].textContent = totalNormal.toLocaleString();
+    var legend = document.querySelectorAll('.anomalies-classification-legend strong');
+    if (legend[0]) legend[0].textContent = totalAnomalies.toLocaleString();
+    if (legend[1]) legend[1].textContent = totalNormal.toLocaleString();
+    var heading = document.querySelector('.anomalies-panel-heading p');
+    if (heading) heading.textContent = 'Showing ' + totalAnomalies.toLocaleString() + ' anomaly rows from the latest uploaded dataset.';
+    var hint = document.querySelector('.anomalies-filter-hint');
+    if (hint) hint.textContent = 'Showing only records classified as ANOMALY from the latest uploaded dataset in this browser session.';
+    var warning = document.querySelector('.app-alert.alert-warning, .alert.alert-warning');
+    if (warning && warning.textContent.indexOf('No saved analysis') >= 0) warning.remove();
+    var downloadLink = document.querySelector('.anomalies-download');
+    if (downloadLink) {
+      downloadLink.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent([
+        columns.join(','),
+        ...anomalyRows.map(function (row) {
+          return columns.map(function (column) {
+            var value = row[column] == null ? '' : String(row[column]);
+            return '"' + value.replace(/"/g, '""') + '"';
+          }).join(',');
+        })
+      ].join('\\n'));
+      downloadLink.download = 'inventory_anomaly_records.csv';
+    }
+    filterRows();
+  })();
+
   document.getElementById('clearFilters').addEventListener('click', function () {
     searchInput.value = '';
     statusInput.value = '';

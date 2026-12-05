@@ -175,7 +175,7 @@
     if (rowsOnPage) return;
     var cached;
     try {
-      cached = JSON.parse(sessionStorage.getItem('inventory-anomaly-dashboard-records-v1') || 'null');
+      cached = JSON.parse(localStorage.getItem('inventory-anomaly-dashboard-records-v1') || sessionStorage.getItem('inventory-anomaly-dashboard-records-v1') || 'null');
     } catch (error) {
       cached = null;
     }

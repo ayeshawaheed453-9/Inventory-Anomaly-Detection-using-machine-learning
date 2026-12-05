@@ -1,1 +1,43 @@
-{% extends 'base.html' %}{% block title %}Results · Inventory Intelligence{% endblock %}{% block content %}<div class="d-flex justify-content-between align-items-end mb-3"><div><div class="eyebrow">LATEST RUN</div><h1>Analysis results</h1><p class="text-muted">{{ summary.anomalies }} anomalies among {{ summary.total }} records.</p></div><a class="btn btn-teal" href="{{ url_for('download') }}">Download results</a></div><div class="card p-3 table-responsive"><table class="table table-sm align-middle"><thead><tr><th>Date</th><th>SKU</th><th>Store</th><th>Score</th><th>Status</th><th>Indicators</th></tr></thead><tbody>{% for r in rows %}<tr><td>{{ r.Date }}</td><td>{{ r['Product ID'] }}</td><td>{{ r['Store ID'] }}</td><td>{{ '%.3f'|format(r['Anomaly Score']) }}</td><td><span class="badge badge-{{ 'anomaly' if r.Status=='ANOMALY' else 'normal' }}">{{ r.Status }}</span></td><td>{{ r['Key Indicators'] }}</td></tr>{% endfor %}</tbody></table></div>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}Results · Inventory Intelligence{% endblock %}
+{% block content %}
+<section class="dashboard-hero mb-4">
+  <div class="dashboard-hero-content">
+    <div class="dashboard-hero-copy">
+      <div class="dashboard-hero-eyebrow"><span class="dashboard-heading-mark"><i class="bi bi-table"></i></span><span>ANALYSIS OUTPUT</span></div>
+      <h1 class="mb-2">Dataset results</h1>
+      <p>Review the scored records produced by your latest CSV analysis.</p>
+    </div>
+    <div class="dashboard-hero-actions">
+      <a class="dashboard-action dashboard-action-primary" href="{{ url_for('download') }}"><i class="bi bi-download"></i><span>Download CSV</span></a>
+      <a class="dashboard-action dashboard-action-secondary" href="{{ url_for('dashboard') }}"><i class="bi bi-bar-chart"></i><span>View charts</span></a>
+      <a class="dashboard-action dashboard-action-secondary" href="{{ url_for('upload') }}"><i class="bi bi-upload"></i><span>New upload</span></a>
+    </div>
+  </div>
+</section>
+<div class="row g-3 mb-4 dashboard-metrics">
+  <div class="col-6 col-xl-3"><div class="dashboard-metric h-100"><span class="dashboard-metric-label">Total records</span><strong>{{ '{:,}'.format(summary.total) }}</strong><span class="dashboard-metric-detail">Rows analyzed</span></div></div>
+  <div class="col-6 col-xl-3"><div class="dashboard-metric h-100"><span class="dashboard-metric-label">Normal records</span><strong>{{ '{:,}'.format(summary.normal) }}</strong><span class="dashboard-metric-detail">Not flagged</span></div></div>
+  <div class="col-6 col-xl-3"><div class="dashboard-metric h-100"><span class="dashboard-metric-label">Flagged records</span><strong>{{ '{:,}'.format(summary.anomalies) }}</strong><span class="dashboard-metric-detail">Require review</span></div></div>
+  <div class="col-6 col-xl-3"><div class="dashboard-metric h-100"><span class="dashboard-metric-label">Anomaly rate</span><strong>{{ summary.pct }}%</strong><span class="dashboard-metric-detail">Of analyzed rows</span></div></div>
+</div>
+<section class="anomalies-panel">
+  <div class="anomalies-panel-heading">
+    <div><span class="anomalies-panel-kicker">LATEST ANALYSIS</span><h2>Scored dataset records</h2><p>Showing up to 100 rows. Download the CSV for the complete output.</p></div>
+    <span class="anomalies-page-chip"><i class="bi bi-shield-check"></i> Review signals, not proof</span>
+  </div>
+  <div class="table-responsive anomalies-table-wrap">
+    <table class="table anomalies-table align-middle mb-0">
+      <thead><tr><th>Row</th>{% for column in columns %}<th>{{ column }}</th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for row in rows %}
+        <tr><td><a class="anomalies-row-link" href="{{ url_for('details', row_id=row['_row_id']) }}">{{ row['_row_number'] }} <i class="bi bi-arrow-up-right"></i></a></td>
+        {% for column in columns %}<td>{% if column == 'Status' %}<span class="badge badge-{{ 'anomaly' if row.get(column)=='ANOMALY' else 'normal' }}">{{ row.get(column,'') }}</span>{% elif column == 'Anomaly Score' and row.get(column) is not none %}{{ '%.4f'|format(row.get(column)) }}{% else %}{{ row.get(column,'') if row.get(column) is not none else '—' }}{% endif %}</td>{% endfor %}</tr>
+      {% else %}
+        <tr><td colspan="{{ columns|length + 1 }}" class="text-center py-5"><i class="bi bi-inbox fs-3 d-block mb-2"></i><strong>No analysis results yet</strong><p class="text-muted mb-3">Upload a CSV file to generate scored records.</p><a class="btn btn-teal" href="{{ url_for('upload') }}">Upload dataset</a></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

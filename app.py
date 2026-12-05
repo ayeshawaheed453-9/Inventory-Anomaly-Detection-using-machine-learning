@@ -77,8 +77,12 @@ def read_blob(path):
     except FileNotFoundError:
         return None
     except Exception as exc:
-        # The Vercel Blob SDK raises BlobNotFoundError (not FileNotFoundError)
-        # when a pathname has not been created yet, which is normal on first use.
+        # A public Blob store cannot be read with access='private'. Treat this
+        # as unavailable persistence so the upload response can still render
+        # the analysis instead of failing the CSV request.
+        if 'Cannot use private access on a public store' in str(exc):
+            return None
+        # The SDK raises BlobNotFoundError when a pathname has not been created.
         try:
             from vercel.blob.errors import BlobNotFoundError
         except ImportError:
@@ -132,21 +136,29 @@ def save_current_analysis(df, metadata):
             # a direct CSV download. Blob is needed only to retain it across requests.
             return False
         blob = blob_client()
-        blob.put_blob(
-            BLOB_RESULTS_PATH,
-            df.to_csv(index=False).encode('utf-8'),
-            access='private',
-            allow_overwrite=True,
-            content_type='text/csv',
-        )
-        blob.put_blob(
-            BLOB_METADATA_PATH,
-            json.dumps(metadata).encode('utf-8'),
-            access='private',
-            allow_overwrite=True,
-            content_type='application/json',
-        )
-        return True
+        try:
+            blob.put_blob(
+                BLOB_RESULTS_PATH,
+                df.to_csv(index=False).encode('utf-8'),
+                access='private',
+                allow_overwrite=True,
+                content_type='text/csv',
+            )
+            blob.put_blob(
+                BLOB_METADATA_PATH,
+                json.dumps(metadata).encode('utf-8'),
+                access='private',
+                allow_overwrite=True,
+                content_type='application/json',
+            )
+            return True
+        except Exception as exc:
+            # Do not reject a valid CSV upload because the connected Blob
+            # store is public while this app intentionally requires private
+            # storage. Keep the analysis in the immediate upload response.
+            if 'Cannot use private access on a public store' in str(exc):
+                return False
+            raise
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     df.to_csv(OUTPUT_DIR/'current_results.csv', index=False)
     ANALYSIS_META_PATH.write_text(json.dumps(metadata))

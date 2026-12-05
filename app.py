@@ -422,16 +422,16 @@ def upload():
                 df, threshold = run_generic_inference(raw)
             else:
                 df, threshold = run_inference(raw)
-            if uses_blob_storage() and not blob_credentials_configured():
-                # Vercel functions are stateless without Blob. Keep the first
-                # response useful: show every analyzed row and its NORMAL /
-                # ANOMALY label immediately instead of redirecting to an empty
-                # results page on the next request.
-                return render_analysis_dashboard(
-                    df, threshold,
-                    generic=bool(missing_inventory_columns),
-                )
-            return redirect(url_for('dashboard'))
+            # Render the just-analyzed dataframe in this same POST response.
+            # This guarantees the uploaded rows are visible immediately, even
+            # when Vercel Blob is not configured or a later GET request runs in
+            # a different serverless instance. When Blob is configured,
+            # save_current_analysis() has already persisted the same results
+            # for the other tabs and future visits.
+            return render_analysis_dashboard(
+                df, threshold,
+                generic=bool(missing_inventory_columns),
+            )
         except Exception as exc:
             flash('The CSV could not be analyzed: ' + str(exc), 'danger')
             return redirect(url_for('upload'))

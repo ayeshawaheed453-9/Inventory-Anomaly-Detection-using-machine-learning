@@ -52,6 +52,39 @@
   {% endfor %}
 </div>
 
+<section class="anomalies-panel mt-4" aria-label="Analyzed dataset records">
+  <div class="anomalies-panel-heading">
+    <div>
+      <span class="anomalies-panel-kicker">ROW-BY-ROW CLASSIFICATION</span>
+      <h2>Analyzed dataset records</h2>
+      <p>All {{ '{:,}'.format(summary.total) }} analyzed rows are shown with their anomaly score and model classification.</p>
+    </div>
+    <span class="anomalies-page-chip"><i class="bi bi-shield-check"></i> NORMAL / ANOMALY</span>
+  </div>
+  <div class="anomalies-classification-legend">
+    <span><i class="legend-dot legend-anomaly"></i> Anomaly <strong>{{ '{:,}'.format(summary.anomalies) }}</strong></span>
+    <span><i class="legend-dot legend-normal"></i> Normal <strong>{{ '{:,}'.format(summary.normal) }}</strong></span>
+  </div>
+  <div class="table-responsive anomalies-table-wrap">
+    <table class="table anomalies-table align-middle mb-0">
+      <thead><tr><th>Row</th>{% for column in record_columns %}<th>{{ column }}</th>{% endfor %}<th>Status</th></tr></thead>
+      <tbody>
+      {% for row in record_rows %}
+        <tr class="record-row {{ 'record-anomaly' if row.get('Status') == 'ANOMALY' else 'record-normal' }}">
+          <td>{{ loop.index }}</td>
+          {% for column in record_columns %}
+            <td>{% if column == 'Anomaly Score' and row.get(column) is not none %}{{ '%.4f'|format(row.get(column)) }}{% else %}{{ row.get(column,'') if row.get(column) is not none else '—' }}{% endif %}</td>
+          {% endfor %}
+          <td><span class="badge badge-{{ 'anomaly' if row.get('Status') == 'ANOMALY' else 'normal' }}">{{ row.get('Status','NORMAL') }}</span></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="{{ record_columns|length + 2 }}" class="text-center py-4">No analyzed records are available.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
 {% if not summary.total %}
 <div class="card dashboard-empty p-5 text-center">
   <i class="bi bi-bar-chart-line display-5 text-secondary mb-3"></i>
@@ -123,38 +156,6 @@
 </div>
 {% endif %}
 
-<section class="anomalies-panel mt-4" aria-label="Analyzed dataset records">
-  <div class="anomalies-panel-heading">
-    <div>
-      <span class="anomalies-panel-kicker">ROW-BY-ROW CLASSIFICATION</span>
-      <h2>Analyzed dataset records</h2>
-      <p>All {{ '{:,}'.format(summary.total) }} analyzed rows are shown with their anomaly score and model classification.</p>
-    </div>
-    <span class="anomalies-page-chip"><i class="bi bi-shield-check"></i> NORMAL / ANOMALY</span>
-  </div>
-  <div class="anomalies-classification-legend">
-    <span><i class="legend-dot legend-anomaly"></i> Anomaly <strong>{{ '{:,}'.format(summary.anomalies) }}</strong></span>
-    <span><i class="legend-dot legend-normal"></i> Normal <strong>{{ '{:,}'.format(summary.normal) }}</strong></span>
-  </div>
-  <div class="table-responsive anomalies-table-wrap">
-    <table class="table anomalies-table align-middle mb-0">
-      <thead><tr><th>Row</th>{% for column in record_columns %}<th>{{ column }}</th>{% endfor %}<th>Status</th></tr></thead>
-      <tbody>
-      {% for row in record_rows %}
-        <tr class="record-row {{ 'record-anomaly' if row.get('Status') == 'ANOMALY' else 'record-normal' }}">
-          <td>{{ loop.index }}</td>
-          {% for column in record_columns %}
-            <td>{% if column == 'Anomaly Score' and row.get(column) is not none %}{{ '%.4f'|format(row.get(column)) }}{% else %}{{ row.get(column,'') if row.get(column) is not none else '—' }}{% endif %}</td>
-          {% endfor %}
-          <td><span class="badge badge-{{ 'anomaly' if row.get('Status') == 'ANOMALY' else 'normal' }}">{{ row.get('Status','NORMAL') }}</span></td>
-        </tr>
-      {% else %}
-        <tr><td colspan="{{ record_columns|length + 2 }}" class="text-center py-4">No analyzed records are available.</td></tr>
-      {% endfor %}
-      </tbody>
-    </table>
-  </div>
-</section>
 {% endblock %}
 
 {% block scripts %}

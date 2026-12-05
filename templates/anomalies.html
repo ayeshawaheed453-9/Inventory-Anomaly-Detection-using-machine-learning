@@ -2,7 +2,9 @@
 {% block title %}Anomaly review · Inventory Intelligence{% endblock %}
 {% block content %}
 {% if temporary_analysis %}
-<div class="alert alert-warning" role="alert"><strong>Temporary results:</strong> Your uploaded dataset has been analyzed and is shown below. Vercel Blob storage is not connected, so other tabs and page refreshes cannot retrieve these results yet. Connect a private Blob store in Vercel to keep results available across pages.</div>
+<div class="alert alert-warning" role="alert"><strong>Results shown for this upload:</strong> These rows are available in this response. Connect a private Vercel Blob store to make the same analysis available after navigating to another page or refreshing.</div>
+{% elif total == 0 and storage_required %}
+<div class="alert alert-warning" role="alert"><strong>No saved analysis is available in this request.</strong> Upload a CSV to analyze it. To keep the results available across Dashboard, Anomalies, and Results, connect a private Vercel Blob store to this project.</div>
 {% endif %}
 <section class="anomalies-hero mb-4">
   <div class="anomalies-hero-content">

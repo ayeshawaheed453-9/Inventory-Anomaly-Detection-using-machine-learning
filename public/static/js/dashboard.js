@@ -48,6 +48,7 @@ document.addEventListener('DOMContentLoaded', function () {
   if (typeof window.Chart === 'undefined') {
     renderFallbackBars('statusChart', data.status_labels || ['NORMAL','ANOMALY'], data.status_values || [0,0], ' records');
     renderFallbackBars('scoreChart', data.score_labels || [], data.score_values || [], ' records');
+    renderFallbackBars('rowScoreChart', data.row_labels || [], data.row_scores || [], ' score');
     if (data.feature_name && data.feature_stats) {
       renderFallbackBars('featureComparisonChart', data.status_labels || ['NORMAL','ANOMALY'], data.feature_stats[data.feature_name] || [], '');
     }
@@ -117,6 +118,27 @@ document.addEventListener('DOMContentLoaded', function () {
         x: { ...baseOptions.scales.x, title: { display: true, text: 'Anomaly score range', color: tick } },
         y: { ...baseOptions.scales.y, title: { display: true, text: 'Number of records', color: tick } }
       }
+    }
+  });
+
+  draw('rowScoreChart', {
+    type: 'line',
+    data: { labels: data.row_labels || [], datasets: [{
+      label: 'Anomaly score', data: data.row_scores || [],
+      borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,.12)',
+      fill: true, tension: .22, pointRadius: 2, pointHoverRadius: 5,
+      borderWidth: 2
+    }] },
+    options: {
+      ...baseOptions,
+      scales: {
+        ...baseOptions.scales,
+        x: { ...baseOptions.scales.x, title: { display: true, text: 'Uploaded CSV rows', color: tick } },
+        y: { ...baseOptions.scales.y, min: 0, max: 1, title: { display: true, text: 'Normalized anomaly score', color: tick } }
+      },
+      plugins: { ...baseOptions.plugins, tooltip: { callbacks: {
+        label: item => 'Score: ' + Number(item.raw).toFixed(4)
+      } } }
     }
   });
 

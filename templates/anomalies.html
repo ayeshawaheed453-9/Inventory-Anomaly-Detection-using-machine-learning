@@ -168,16 +168,38 @@
   searchInput.addEventListener('input', filterRows);
   statusInput.addEventListener('change', filterRows);
   scoreInput.addEventListener('input', filterRows);
-  // Vercel serverless requests may not share local disk. Reuse the just-uploaded
-  // analysis cached by the Dashboard in this browser session when Blob is absent.
-  (function restoreUploadedAnomalies() {
+
+  function readLatestAnalysisFromIndexedDB() {
+    return new Promise(function (resolve, reject) {
+      if (!window.indexedDB) return reject(new Error('IndexedDB unavailable'));
+      var openRequest = indexedDB.open('inventory-intelligence-cache', 1);
+      openRequest.onupgradeneeded = function () {
+        if (!openRequest.result.objectStoreNames.contains('analyses')) openRequest.result.createObjectStore('analyses');
+      };
+      openRequest.onsuccess = function () {
+        var db = openRequest.result;
+        var tx = db.transaction('analyses', 'readonly');
+        var request = tx.objectStore('analyses').get('latest');
+        request.onsuccess = function () { resolve(request.result || null); };
+        request.onerror = function () { reject(request.error); };
+        tx.oncomplete = function () { db.close(); };
+      };
+      openRequest.onerror = function () { reject(openRequest.error); };
+    });
+  }
+
+  // Vercel serverless requests do not share local disk. Restore the latest
+  // uploaded dataset from IndexedDB, with local/session storage as fallbacks.
+  (async function restoreUploadedAnomalies() {
     var rowsOnPage = document.querySelectorAll('#anomalyTable tbody tr[data-status]').length;
     if (rowsOnPage) return;
-    var cached;
-    try {
-      cached = JSON.parse(localStorage.getItem('inventory-anomaly-dashboard-records-v1') || sessionStorage.getItem('inventory-anomaly-dashboard-records-v1') || 'null');
-    } catch (error) {
-      cached = null;
+    var cached = null;
+    try { cached = await readLatestAnalysisFromIndexedDB(); } catch (error) { cached = null; }
+    if (!cached) {
+      try { cached = JSON.parse(localStorage.getItem('inventory-anomaly-dashboard-records-v1') || 'null'); } catch (error) { cached = null; }
+    }
+    if (!cached) {
+      try { cached = JSON.parse(sessionStorage.getItem('inventory-anomaly-dashboard-records-v1') || 'null'); } catch (error) { cached = null; }
     }
     if (!cached || !Array.isArray(cached.rows) || !cached.rows.length) return;
 

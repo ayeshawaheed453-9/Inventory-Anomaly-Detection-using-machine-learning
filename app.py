@@ -341,10 +341,13 @@ def anomalies():
             if val and col in df: df=df[df[col].astype(str).eq(val)]
         try:
             minimum=float(request.args.get('min_score','0'))
-            if 'Anomaly Score' in df: df=df[df['Anomaly Score']>=minimum]
+            if 'Anomaly Score' in df: df=df[pd.to_numeric(df['Anomaly Score'],errors='coerce').fillna(0)>=minimum]
         except ValueError: pass
     page_size=50
     total=len(df)
+    status_series=df.get('Status',pd.Series('NORMAL',index=df.index)).fillna('NORMAL').astype(str)
+    anomaly_count=int(status_series.eq('ANOMALY').sum())
+    normal_count=int(status_series.eq('NORMAL').sum())
     total_pages=max(1,(total+page_size-1)//page_size)
     page=request.args.get('page',1,type=int) or 1
     page=min(max(1,page),total_pages)
@@ -354,15 +357,16 @@ def anomalies():
     for row,row_id in zip(rows,page_df.index):
         row['_row_id']=int(row_id)
         row['_row_number']=int(row_id)+1
-    preferred=['Date','Product ID','Category','Store ID','Inventory Level','Units Sold','Inventory_Turnover','Anomaly Score','Status','Recommended Action']
-    if validate_columns(df):
-        source_columns=[col for col in df.columns if col not in MODEL_OUTPUT_COLUMNS][:6]
-        columns=source_columns+['Anomaly Score','Status','Recommended Action']
-    else:
-        columns=[col for col in preferred if col in df.columns]
-    products=sorted(df['Product ID'].dropna().astype(str).unique()) if 'Product ID' in df else []
-    stores=sorted(df['Store ID'].dropna().astype(str).unique()) if 'Store ID' in df else []
-    return render_template('anomalies.html', rows=rows, total=total, page=page, total_pages=total_pages, start_row=start+1 if total else 0, end_row=start+len(rows), columns=columns, filters={'products':products,'stores':stores})
+    # Show every uploaded/source column, followed by the classification fields.
+    source_columns=[col for col in df.columns if col not in MODEL_OUTPUT_COLUMNS]
+    columns=source_columns+[col for col in ['Anomaly Score','Status','Recommended Action'] if col in df.columns]
+    return render_template(
+        'anomalies.html', rows=rows, total=total, page=page,
+        total_pages=total_pages, start_row=start+1 if total else 0,
+        end_row=start+len(rows), columns=columns,
+        anomaly_count=anomaly_count, normal_count=normal_count,
+        summary=summary(df)
+    )
 
 @app.route('/details/<int:row_id>')
 def details(row_id):

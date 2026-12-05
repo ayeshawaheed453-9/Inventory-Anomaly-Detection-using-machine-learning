@@ -415,10 +415,11 @@ def upload():
             else:
                 df, threshold = run_inference(raw)
             if uses_blob_storage() and not blob_credentials_configured():
-                # Render the fresh analysis immediately with charts and a direct
-                # results download. No temporary-storage warning is shown in the UI.
-                generic = bool(missing_inventory_columns)
-                return render_analysis_dashboard(df, threshold, generic)
+                # Vercel functions are stateless without Blob. Keep the first
+                # response useful: show every analyzed row and its NORMAL /
+                # ANOMALY label immediately instead of redirecting to an empty
+                # results page on the next request.
+                return render_anomalies_table(df, temporary_analysis=True)
             return redirect(url_for('dashboard'))
         except Exception as exc:
             flash('The CSV could not be analyzed: ' + str(exc), 'danger')

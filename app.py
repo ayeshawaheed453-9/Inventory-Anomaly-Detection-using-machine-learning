@@ -163,7 +163,6 @@ def render_analysis_dashboard(df, threshold, generic):
         'dashboard.html', summary=summary(df), charts=charts,
         generic=generic, features=charts['features'],
         download_data_uri=download_data_uri,
-        temporary_analysis=uses_blob_storage() and not blob_credentials_configured(),
     )
 
 
@@ -426,8 +425,10 @@ def upload():
                     'success'
                 )
             if uses_blob_storage() and not blob_credentials_configured():
-                flash('Analysis completed. This Vercel deployment has no connected Blob storage, so this results view is available now but cannot be retained when you open another page or refresh. Connect a private Blob store to make the Anomalies tab persistent.', 'warning')
-                return render_anomalies_table(df, temporary_analysis=True)
+                # Render the fresh analysis immediately with charts and a direct
+                # results download. No temporary-storage warning is shown in the UI.
+                generic = bool(missing_inventory_columns)
+                return render_analysis_dashboard(df, threshold, generic)
             return redirect(url_for('dashboard'))
         except Exception as exc:
             flash('The CSV could not be analyzed: ' + str(exc), 'danger')

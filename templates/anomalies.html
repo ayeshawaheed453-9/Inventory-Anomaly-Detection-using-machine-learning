@@ -60,14 +60,18 @@
     </div>
     <button class="anomalies-clear" id="clearFilters" type="button"><i class="bi bi-arrow-counterclockwise"></i> Clear</button>
   </div>
-  <p class="anomalies-filter-hint"><i class="bi bi-info-circle"></i> Search and filters apply to the current page. All uploaded columns are shown; use the page controls to review the full dataset.</p>
+  <div class="anomalies-classification-legend" aria-label="Row classification key">
+    <span><i class="legend-dot legend-anomaly"></i> Anomaly <strong>{{ '{:,}'.format(anomaly_count) }}</strong></span>
+    <span><i class="legend-dot legend-normal"></i> Normal <strong>{{ '{:,}'.format(normal_count) }}</strong></span>
+  </div>
+  <p class="anomalies-filter-hint"><i class="bi bi-info-circle"></i> Each displayed row keeps its uploaded values and its model classification. Search and status filters help you separate normal records from anomalies.{% if temporary_analysis %} All analyzed rows are included in this upload response.{% else %} Use the page controls to review the complete saved dataset.{% endif %}</p>
 
   <div class="table-responsive anomalies-table-wrap">
     <table class="table anomalies-table align-middle mb-0" id="anomalyTable">
       <thead><tr><th scope="col">Row</th>{% for column in columns %}<th scope="col">{{ column }}</th>{% endfor %}</tr></thead>
       <tbody>
         {% for row in rows %}
-        <tr data-status="{{ row.get('Status','') }}" data-score="{{ row.get('Anomaly Score',0) }}">
+        <tr class="record-row {{ 'record-anomaly' if row.get('Status') == 'ANOMALY' else 'record-normal' }}" data-status="{{ row.get('Status','') }}" data-score="{{ row.get('Anomaly Score',0) }}">
           <td>{% if temporary_analysis %}{{ row['_row_number'] }}{% else %}<a class="anomalies-row-link" href="{{ url_for('details',row_id=row['_row_id']) }}">{{ row['_row_number'] }} <i class="bi bi-arrow-up-right"></i></a>{% endif %}</td>
           {% for column in columns %}
           <td>

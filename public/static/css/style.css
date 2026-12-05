@@ -459,3 +459,64 @@ button,.btn,.dashboard-action,.anomalies-page-button{transition:all .18s ease}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
+
+
+
+/* Slate & Emerald Telemetry — enterprise interface layer */
+:root{
+  --app-bg:#f8fafc;
+  --app-ink:#0f172a;
+  --app-muted:#64748b;
+  --app-line:#e2e8f0;
+  --brand:#0f766e;
+  --brand-strong:#115e59;
+  --brand-soft:#ecfdf5;
+  --brand-pale:#f0fdfa;
+  --brand-line:#a7f3d0;
+}
+html{background:var(--app-bg)}
+body{background:#f8fafc;color:#0f172a;font-variant-numeric:tabular-nums}
+.app-navbar{background:#111c35!important;border-bottom:1px solid rgba(148,163,184,.18);box-shadow:0 8px 24px rgba(15,23,42,.10)}
+.app-navbar .nav-link{color:#cbd5e1}
+.app-navbar .nav-link:hover,.app-navbar .nav-link[aria-current="page"]{color:#fff;background:rgba(16,185,129,.14)}
+.app-navbar .nav-link[aria-current="page"]{box-shadow:inset 0 -2px #34d399}
+.nav-upload{background:#0f766e!important;color:#fff!important;border:1px solid #0f766e}
+.nav-upload:hover,.nav-upload[aria-current="page"]{background:#115e59!important;color:#fff!important}
+.app-main{min-height:calc(100vh - 190px)}
+.app-footer{background:#fff;border-top:1px solid #e2e8f0;color:#64748b}
+.home-stats,.home-feature-card,.dashboard-card,.dashboard-metric,.anomalies-panel,.upload-panel,.upload-process,.upload-schema,.card,.metric,.reading{
+ border:1px solid #e2e8f0;border-radius:14px;background:#fff;box-shadow:0 5px 20px rgba(15,23,42,.045)
+}
+.dashboard-metric strong,.home-stats strong,.anomalies-total strong,.anomalies-score,.table td,.table th{font-variant-numeric:tabular-nums}
+.dashboard-metric-label,.dashboard-card-kicker,.anomalies-panel-kicker,.upload-panel-kicker{letter-spacing:.075em}
+.dashboard-metric strong{color:#0f172a;font-weight:750}
+.dashboard-metric-icon,.dashboard-heading-mark,.upload-panel-mark,.upload-drop-icon,.upload-step-number,.upload-schema-icon,.anomalies-page-chip{
+ background:#ecfdf5!important;color:#0f766e!important
+}
+.btn-teal,.upload-submit,.dashboard-action-primary,.nav-upload{
+ background:#0f766e!important;border-color:#0f766e!important;color:#fff!important
+}
+.btn-teal:hover,.upload-submit:hover,.dashboard-action-primary:hover,.nav-upload:hover{
+ background:#115e59!important;border-color:#115e59!important
+}
+.home-feature-card>a,.home-section-head>a,.anomalies-row-link,.anomalies-panel-kicker,.upload-schema-toggle{color:#0f766e}
+.home-method-note,.callout,.upload-score-note{background:#f0fdfa;border-color:#a7f3d0;color:#115e59}
+.upload-dropzone{border-color:#99d8c4;background:linear-gradient(180deg,#f0fdfa,#fff)}
+.upload-dropzone:hover,.upload-dropzone:focus-within,.upload-dropzone.is-dragging,.upload-dropzone.has-file{border-color:#0f766e;background:#f0fdfa}
+.form-control:focus,.form-select:focus{border-color:#0f766e;box-shadow:0 0 0 .2rem rgba(15,118,110,.13)}
+.table thead th,.anomalies-table thead th{background:#f1f5f9;color:#475569;border-color:#e2e8f0}
+.anomalies-table tbody tr:hover{background:#f8fafc}
+.badge-normal{background:#dcfce7;color:#166534}
+.badge-anomaly{background:#ffedd5;color:#9a3412}
+.results-toolbar{display:flex;gap:12px;align-items:end;justify-content:space-between;flex-wrap:wrap;padding:16px;border-bottom:1px solid #e2e8f0}
+.results-toolbar .results-search{flex:1 1 260px;max-width:420px}
+.results-toolbar .results-status{flex:0 1 190px}
+.results-count{color:#64748b;font-size:.875rem}
+#resultsTable tbody tr[hidden]{display:none}
+@media(max-width:767.98px){
+ .app-navbar{padding:.65rem 0}
+ .app-navbar .nav-link{margin:.12rem 0}
+ .app-main{padding-top:1.25rem}
+ .results-toolbar .results-search,.results-toolbar .results-status{max-width:none;flex:1 1 100%}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}

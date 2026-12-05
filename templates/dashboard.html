@@ -168,7 +168,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script id="uploaded-records-payload" type="application/json">{{ {'rows': record_rows, 'columns': record_columns}|tojson }}</script>
+<script id="uploaded-records-payload" type="application/json">{{ {'rows': record_rows, 'columns': record_columns, 'charts': charts, 'summary': summary, 'generic': generic}|tojson }}</script>
 <script>
 (function () {
   'use strict';
@@ -182,17 +182,51 @@
     } else {
       payload = JSON.parse(sessionStorage.getItem(storageKey) || 'null');
     }
-  } catch (error) {
-    payload = null;
-  }
+  } catch (error) { payload = null; }
   if (!payload || !Array.isArray(payload.rows) || !payload.rows.length) return;
+
+  var summary = payload.summary || {};
+  var charts = payload.charts || {};
+  // A direct Dashboard visit after an upload restores the latest analysis
+  // from this browser session when Vercel Blob is not connected.
+  if (!Number(document.body.dataset.hasAnalysis || 0) && Number(summary.total || 0) > 0) {
+    var empty = document.querySelector('.dashboard-empty');
+    if (empty) {
+      var workspace = document.createElement('section');
+      workspace.className = 'dashboard-restored-workspace';
+      workspace.innerHTML =
+        '<div class="row g-3 mb-4 dashboard-metrics">' +
+        '<div class="col-6 col-xl-3"><div class="dashboard-metric"><span class="dashboard-metric-label">Total records</span><strong id="restoredTotal"></strong><span class="dashboard-metric-detail">Uploaded rows analyzed</span></div></div>' +
+        '<div class="col-6 col-xl-3"><div class="dashboard-metric"><span class="dashboard-metric-label">Flagged anomalies</span><strong id="restoredAnomalies"></strong><span class="dashboard-metric-detail">Marked for review</span></div></div>' +
+        '<div class="col-6 col-xl-3"><div class="dashboard-metric"><span class="dashboard-metric-label">Normal records</span><strong id="restoredNormal"></strong><span class="dashboard-metric-detail">Not flagged by the model</span></div></div>' +
+        '<div class="col-6 col-xl-3"><div class="dashboard-metric"><span class="dashboard-metric-label">Anomaly rate</span><strong id="restoredRate"></strong><span class="dashboard-metric-detail">Of analyzed records</span></div></div></div>' +
+        '<div class="dashboard-context mb-4">Latest uploaded dataset · Charts restored from this browser session</div>' +
+        '<div class="row g-4 dashboard-grid">' +
+        '<div class="col-lg-5"><section class="card dashboard-card"><span class="dashboard-card-kicker">RECORD STATUS</span><h2 class="chart-title">Normal vs anomaly</h2><div class="dashboard-chart"><canvas id="statusChart"></canvas></div></section></div>' +
+        '<div class="col-lg-7"><section class="card dashboard-card"><span class="dashboard-card-kicker">SCORE PROFILE</span><h2 class="chart-title">Anomaly score distribution</h2><div class="dashboard-chart"><canvas id="scoreChart"></canvas></div></section></div>' +
+        '<div class="col-12"><section class="card dashboard-card"><span class="dashboard-card-kicker">RECORD-LEVEL SIGNAL</span><h2 class="chart-title">Anomaly score by uploaded row</h2><div class="dashboard-chart"><canvas id="rowScoreChart"></canvas></div></section></div></div>';
+      empty.replaceWith(workspace);
+      document.getElementById('restoredTotal').textContent = Number(summary.total || 0).toLocaleString();
+      document.getElementById('restoredAnomalies').textContent = Number(summary.anomalies || 0).toLocaleString();
+      document.getElementById('restoredNormal').textContent = Number(summary.normal || 0).toLocaleString();
+      document.getElementById('restoredRate').textContent = String(summary.pct || 0) + '%';
+      var dataScript = document.createElement('script');
+      dataScript.id = 'dashboard-data';
+      dataScript.type = 'application/json';
+      dataScript.textContent = JSON.stringify(charts);
+      document.body.appendChild(dataScript);
+      var chartScript = document.createElement('script');
+      chartScript.src = '/static/js/dashboard.js?v=20261205-session-restore';
+      chartScript.defer = true;
+      document.body.appendChild(chartScript);
+    }
+  }
 
   var table = document.getElementById('analyzedRecordsTable');
   if (!table) return;
   var head = table.querySelector('thead');
   var body = document.getElementById('analyzedRecordsBody');
   if (!head || !body) return;
-
   var columns = Array.isArray(payload.columns) ? payload.columns : [];
   head.replaceChildren();
   var headerRow = document.createElement('tr');
@@ -202,7 +236,6 @@
     headerRow.appendChild(th);
   });
   head.appendChild(headerRow);
-
   body.replaceChildren();
   payload.rows.forEach(function (record, index) {
     var tr = document.createElement('tr');
@@ -230,11 +263,9 @@
     tr.appendChild(statusCell);
     body.appendChild(tr);
   });
-
   var description = document.querySelector('.anomalies-panel-heading p');
   if (description) description.textContent = 'All ' + payload.rows.length.toLocaleString() + ' analyzed rows are shown with their anomaly score and model classification.';
-})();
-</script>
+})();</script>
 {% if summary.total %}
 
 <script id="dashboard-data" type="application/json">{{ charts|tojson }}</script>
